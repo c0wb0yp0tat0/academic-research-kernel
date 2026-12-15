@@ -99,9 +99,8 @@ class _StateCegDecisionMixin(_StatePortableIOMixin):
     ) -> Mapping[str, Any]:
         return self._add_claim(claim_id, claim_text, status, evidence, depends_on, metadata)
 
-    def _add_claim(
-        self, claim_id, claim_text, status=None, evidence=(), depends_on=(), metadata=None, *, portable=False,
-    ) -> Mapping[str, Any]:
+    @staticmethod
+    def _claim_inputs(claim_id, claim_text, evidence):
         cid = _require_str_id(claim_id, "claim_id")
         if type(claim_text) is not str or "\0" in claim_text or not nfc_compact(claim_text):
             raise ValueError("claim_text must be a non-empty string without NUL")
@@ -120,7 +119,45 @@ class _StateCegDecisionMixin(_StatePortableIOMixin):
             if tup[2] and (not tup[2].strip() or "\0" in tup[2]):
                 raise ValueError(f"evidence[{idx}].locator must contain non-whitespace text without NUL")
             ev_list.append((ev_aid, ev_stance, tup[2]))
+        return cid, norm, digest, ev_list
 
+    @staticmethod
+    def _check_claim_target(conn, cid, digest, ev_list, *, portable=False):
+        """Check immutable text, anchor ownership and stances before binding any new artifact."""
+        if ev_list and not portable:
+            stored_edges = _opt_table_rows(conn, "claim_evidence")
+            bindings, unlinked = ceg_anchor_bindings(
+                stored_edges, _opt_table_rows(conn, "_imported_ceg_anchor_meta"),
+                _opt_table_rows(conn, "_imported_ceg_unlinked_anchors"), _opt_table_rows(conn, "_imported_ceg_edge_meta"),
+            )
+            existing_pairs = {(r["artifact_id"], r["locator"]): r["stance"] for r in stored_edges if r["claim_id"] == cid}
+            for aid, stance, loc in ev_list:
+                if (aid, loc) in existing_pairs:
+                    if existing_pairs[aid, loc] != stance:
+                        raise ValueError(f"Conflicting evidence stance on ({cid!r}, {aid!r}, {loc!r}): "
+                                         f"stored={existing_pairs[aid, loc]!r} vs incoming={stance!r}")
+                    continue  # Replaying an existing edge does not create a new anchor binding.
+                anchor_id = _default_anchor_id(aid, loc)
+                binding = ceg_anchor_binding(aid, loc)
+                if error := ceg_anchor_collision(bindings, anchor_id, binding):
+                    raise ValueError(error)
+                if anchor_id in unlinked:
+                    raise ValueError(f"Anchor collision on CEG for {anchor_id!r}: already unlinked")
+                bindings[anchor_id] = binding
+                existing_pairs[aid, loc] = stance
+        existing = conn.execute(
+            "SELECT claim_text, claim_digest, status FROM claims WHERE claim_id = ?", (cid,)
+        ).fetchone()
+        if existing is not None and existing["claim_digest"] != digest:
+            raise ValueError(
+                f"Immutable claim collision for {cid!r}: cannot overwrite existing claim text {existing['claim_text']!r}"
+            )
+        return existing
+
+    def _add_claim(
+        self, claim_id, claim_text, status=None, evidence=(), depends_on=(), metadata=None, *, portable=False,
+    ) -> Mapping[str, Any]:
+        cid, norm, digest, ev_list = self._claim_inputs(claim_id, claim_text, evidence)
         dep_list = [_require_str_id(d, "depends_on") for d in depends_on]
         # Native status belongs to the claim row, never to a second metadata field.
         clean_in_meta = (_sanitize_business_metadata(metadata, drop_keys=("status",))
@@ -131,31 +168,8 @@ class _StateCegDecisionMixin(_StatePortableIOMixin):
             raise ValueError(f"Invalid claim status {resolved_status!r}")
 
         with self.transaction() as conn:
-            if ev_list and not portable:
-                stored_edges = conn.execute("SELECT claim_id, artifact_id, locator FROM claim_evidence").fetchall()
-                bindings, unlinked = ceg_anchor_bindings(
-                    stored_edges, _opt_table_rows(conn, "_imported_ceg_anchor_meta"),
-                    _opt_table_rows(conn, "_imported_ceg_unlinked_anchors"), _opt_table_rows(conn, "_imported_ceg_edge_meta"),
-                )
-                existing_pairs = {(r["artifact_id"], r["locator"]) for r in stored_edges if r["claim_id"] == cid}
-                for aid, _, loc in ev_list:
-                    if (aid, loc) in existing_pairs:
-                        continue  # Replaying an existing edge does not create a new anchor binding.
-                    anchor_id = _default_anchor_id(aid, loc)
-                    binding = ceg_anchor_binding(aid, loc)
-                    if error := ceg_anchor_collision(bindings, anchor_id, binding):
-                        raise ValueError(error)
-                    if anchor_id in unlinked:
-                        raise ValueError(f"Anchor collision on CEG for {anchor_id!r}: already unlinked")
-                    bindings[anchor_id] = binding
-            existing = conn.execute(
-                "SELECT claim_text, claim_digest, status FROM claims WHERE claim_id = ?", (cid,)
-            ).fetchone()
+            existing = self._check_claim_target(conn, cid, digest, ev_list, portable=portable)
             if existing is not None:
-                if existing["claim_digest"] != digest:
-                    raise ValueError(
-                        f"Immutable claim collision for {cid!r}: cannot overwrite existing claim text {existing['claim_text']!r}"
-                    )
                 if status is not None and existing["status"] != resolved_status:
                     raise ValueError(
                         f"Conflicting status registration for {cid!r}: stored={existing['status']!r} vs incoming={resolved_status!r}"
@@ -310,6 +324,46 @@ class _StateCegDecisionMixin(_StatePortableIOMixin):
                 )
         return freeze({"source_claim_id": src, "target_claim_id": dst, "relation_type": rel})
 
+    @staticmethod
+    def _decision_key(value, field="decision_id"):
+        did = _require_str_id(value, field)
+        if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", did):
+            raise ValueError(f"Invalid {field} format {did!r} (must match ^[a-z0-9][a-z0-9._-]{{0,63}}$)")
+        return did
+
+    @classmethod
+    def _record_inputs(cls, decision_id, title, ek, verdict, basis_id, initial_state):
+        did = cls._decision_key(decision_id)
+        if type(title) is not str or "\0" in title or not nfc_compact(title):
+            raise ValueError("title must be a non-empty string without NUL")
+        clean_title = nfc_compact(title)
+        if len(clean_title) > 512:
+            raise ValueError("title must be at most 512 characters after normalization")
+        verd = _require_trimmed_text(verdict, "verdict")
+        if verd not in ALLOWED_DECISION_VERDICTS:
+            raise ValueError(f"Invalid verdict {verd!r}")
+        init_st = _require_trimmed_text(initial_state, "initial_state")
+        if init_st not in _VALID_TRANSITIONS[None]:
+            raise ValueError(f"Invalid genesis initial_state {init_st!r}; allowed={sorted(_VALID_TRANSITIONS[None])}")
+        if basis_id is not None:
+            cls._decision_key(basis_id, "basis_decision_id")
+        if basis_id == did:
+            raise ValueError("decision cannot reference itself as basis")
+        if ek == "negative_result" and not basis_id:
+            raise ValueError("negative_result requires basis_decision_id referencing a prior non-negative decision")
+        return did, clean_title, verd, init_st
+
+    @staticmethod
+    def _check_record_target(conn, did, ek, basis_id):
+        if conn.execute("SELECT 1 FROM decisions WHERE decision_id = ?", (did,)).fetchone():
+            raise ValueError(f"Duplicate decision_id {did!r}")
+        if basis_id is not None:
+            basis = conn.execute("SELECT entry_kind FROM decisions WHERE decision_id = ?", (basis_id,)).fetchone()
+            if basis is None:
+                raise ValueError(f"Unknown basis_decision_id {basis_id!r}")
+            if ek == "negative_result" and basis["entry_kind"] != "decision":
+                raise ValueError("negative_result basis must be an existing non-negative decision")
+
     def record_decision(
         self,
         decision_id: str,
@@ -322,28 +376,14 @@ class _StateCegDecisionMixin(_StatePortableIOMixin):
         initial_state: str = "active",
         metadata: Optional[Mapping[str, Any]] = None,
     ) -> Mapping[str, Any]:
-        did = _require_str_id(decision_id, "decision_id")
-        if not re.fullmatch(r"^[a-z0-9][a-z0-9._-]{0,63}$", did):
-            raise ValueError(f"Invalid decision_id format {did!r} (must match ^[a-z0-9][a-z0-9._-]{{0,63}}$)")
-        if type(title) is not str or "\0" in title or not nfc_compact(title):
-            raise ValueError("title must be a non-empty string without NUL")
-        clean_title = nfc_compact(title)
         ek = _require_trimmed_text(entry_kind, "entry_kind")
         act = _require_trimmed_text(action, "action")
-        verd = _require_trimmed_text(verdict, "verdict")
-        init_st = _require_trimmed_text(initial_state, "initial_state")
-
-        if init_st not in _VALID_TRANSITIONS[None]:
-            raise ValueError(f"Invalid genesis initial_state {init_st!r}; allowed={sorted(_VALID_TRANSITIONS[None])}")
-
         if ek == "negative_result" or act == "negative_result":
-            if ek == "decision" and act == "negative_result" and entry_kind != "negative_result":
-                # Normalize only when caller omitted entry_kind? No: reject explicit mismatch, require basis either way!
-                ek = "negative_result"
             act = "negative_result"
             ek = "negative_result"
 
-        basis_id = _require_str_id(basis_decision_id, "basis_decision_id") if basis_decision_id is not None else None
+        basis_id = basis_decision_id
+        did, clean_title, verd, init_st = self._record_inputs(decision_id, title, ek, verdict, basis_id, initial_state)
         art_id = _require_str_id(artifact_id, "artifact_id") if artifact_id is not None else None
         clean_meta = (
             _sanitize_business_metadata(metadata, drop_keys=("initial_verdict", "verdict"))
@@ -352,17 +392,8 @@ class _StateCegDecisionMixin(_StatePortableIOMixin):
         )
         meta_json = canonical_json(clean_meta)
 
-        if basis_id == did:
-            raise ValueError("decision cannot reference itself as basis")
-        if ek == "negative_result" and not basis_id:
-            raise ValueError("negative_result requires basis_decision_id referencing a prior non-negative decision")
         with self.transaction() as conn:
-            if basis_id is not None:
-                basis = conn.execute("SELECT entry_kind FROM decisions WHERE decision_id = ?", (basis_id,)).fetchone()
-                if basis is None:
-                    raise ValueError(f"Unknown basis_decision_id {basis_id!r}")
-                if ek == "negative_result" and basis["entry_kind"] != "decision":
-                    raise ValueError("negative_result basis must be an existing non-negative decision")
+            self._check_record_target(conn, did, ek, basis_id)
             conn.execute(
                 """
                 INSERT INTO decisions
@@ -548,6 +579,21 @@ class _StateCegDecisionMixin(_StatePortableIOMixin):
             tampered_binding_artifacts.add(aid_b)
         return exec_bindings, tampered_binding_artifacts, art_kinds
 
+    @classmethod
+    def _correction_inputs(cls, decision_id, verdict, rationale):
+        did = cls._decision_key(decision_id)
+        verd = _require_trimmed_text(verdict, "verdict")
+        if verd not in ALLOWED_DECISION_VERDICTS:
+            raise ValueError(f"Invalid verdict {verd!r}")
+        if type(rationale) is not str or "\0" in rationale or not nfc_compact(rationale) or len(rationale) > 4096:
+            raise ValueError("rationale must be non-empty text of at most 4096 characters without NUL")
+        return did, verd
+
+    @staticmethod
+    def _check_correction_target(conn, did):
+        if conn.execute("SELECT 1 FROM decisions WHERE decision_id = ?", (did,)).fetchone() is None:
+            raise ValueError(f"Unknown decision_id {did!r}")
+
     def correct_decision_outcome(
         self,
         decision_id: str,
@@ -556,16 +602,10 @@ class _StateCegDecisionMixin(_StatePortableIOMixin):
         artifact_id: Optional[str] = None,
     ) -> Mapping[str, Any]:
         """Append an independent outcome correction without mutating lifecycle state."""
-        did = _require_str_id(decision_id, "decision_id")
-        verd = _require_trimmed_text(verdict, "verdict")
-        if verd not in ("positive", "negative", "inconclusive", "unverifiable"):
-            raise ValueError(f"Invalid verdict {verd!r}")
-        if type(rationale) is not str or "\0" in rationale or not nfc_compact(rationale) or len(rationale) > 4096:
-            raise ValueError("rationale must be non-empty text of at most 4096 characters without NUL")
+        did, verd = self._correction_inputs(decision_id, verdict, rationale)
         art_id = _require_str_id(artifact_id, "artifact_id") if artifact_id is not None else None
         with self.transaction() as conn:
-            if conn.execute("SELECT 1 FROM decisions WHERE decision_id = ?", (did,)).fetchone() is None:
-                raise ValueError(f"Unknown decision_id {did!r}")
+            self._check_correction_target(conn, did)
             materialize_legacy_corrections_before_append(conn, did)
             cur = conn.execute(
                 "INSERT INTO decision_corrections (decision_id, verdict, rationale, artifact_id) VALUES (?, ?, ?, ?)",

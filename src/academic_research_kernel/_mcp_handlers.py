@@ -1222,7 +1222,9 @@ def _tool_academic_retraction_watch(a: dict[str, Any], srv: Any) -> dict[str, An
     wmod = srv._mod("watch")
     raw_db = a.get("db_path")
     if raw_db is None or str(raw_db).strip() in ("", ":memory:"):
-        rep = wmod.check_retraction_report(a["dois"], live=bool(a.get("live")), db=srv.get_session_db())
+        # get_session_db() would otherwise open SQLite before the report's preflight.
+        dois = wmod.validate_retraction_dois(a["dois"])
+        rep = wmod.check_retraction_report(dois, live=bool(a.get("live")), db=srv.get_session_db())
     else:
         rep = wmod.check_retraction_report(
             a["dois"],

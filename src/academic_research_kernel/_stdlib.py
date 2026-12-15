@@ -36,8 +36,8 @@ ARK_SQLITE_USER_VERSION = 4
 def identifier_error(value: Any, field: str) -> str | None:
     if not isinstance(value, str) or not value or value != value.strip():
         return f"{field} must be a non-empty, unpadded string: {value!r}"
-    if any(ord(c) < 32 or ord(c) == 127 for c in value):
-        return f"{field} must not contain control/newline characters: {value!r}"
+    if re.search(r"[\x00-\x1f\x7f-\x9f\ud800-\udfff]", value):
+        return f"{field} must not contain control/newline characters or surrogate code points: {value!r}"
     return None
 
 

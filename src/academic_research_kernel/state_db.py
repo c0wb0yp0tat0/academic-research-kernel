@@ -121,6 +121,7 @@ from ._state_execution_auth import (
     PRUNE_REASONS,
     REOPEN_REASONS,
     _BIB_EXECUTION_TOOLS,
+    _CEG_ALLOWED_CLAIM_TYPES as ALLOWED_CLAIM_TYPES,
     _PROCESS_EXEC_SECRET,
     _QUANT_EXECUTION_TOOLS,
     _VALID_TRANSITIONS,
@@ -142,6 +143,7 @@ from ._state_validators import (
     _HEX64_LOWER_RE,
     _LegacyWatchSpec,
     _legacy_retraction_spec,
+    assess_decision_ledger_verification,
     canonical_evidence_claim_digest,
     decode_content_payloads_map,
     validate_academic_evidence_payload,
@@ -153,10 +155,7 @@ from ._state_validators import (
 )
 
 
-SCHEMA_SQL = f"""
-PRAGMA application_id = {ARK_SQLITE_APP_ID};
-PRAGMA user_version = {ARK_SQLITE_USER_VERSION};
-
+_SCHEMA_DDL = f"""
 CREATE TABLE IF NOT EXISTS works (
     work_id TEXT PRIMARY KEY CHECK (length(trim(work_id)) > 0),
     doi TEXT,
@@ -566,13 +565,18 @@ CREATE TABLE IF NOT EXISTS _imported_ledger_uncertainties (
 ) STRICT;
 """
 
+SCHEMA_SQL = f"""
+PRAGMA application_id = {ARK_SQLITE_APP_ID};
+PRAGMA user_version = {ARK_SQLITE_USER_VERSION};
+""" + _SCHEMA_DDL
+
 
 def _key_text(value: str, field: str) -> str:
     """Reject controls before normalization can strip them or SQLite dumps can truncate at NUL."""
     if type(value) is not str:
         raise ValueError(f"{field} must be a string")
-    if re.search(r"[\x00-\x1f\x7f-\x9f]", value):
-        raise ValueError(f"{field} must not contain NUL or other control characters")
+    if re.search(r"[\x00-\x1f\x7f-\x9f\ud800-\udfff]", value):
+        raise ValueError(f"{field} must not contain NUL, other control characters or surrogate code points")
     return value
 
 
@@ -647,7 +651,9 @@ class ResearchStateDB(_StateCegDecisionMixin):
                     conn.execute("BEGIN IMMEDIATE")
                     try:
                         stmt_buf = ""
-                        for raw_line in SCHEMA_SQL.splitlines(keepends=True):
+                        # Rewriting identical identity PRAGMAs increments SQLite's file change counter.
+                        schema = _SCHEMA_DDL if prior_user_ver == ARK_SQLITE_USER_VERSION else SCHEMA_SQL
+                        for raw_line in schema.splitlines(keepends=True):
                             if not stmt_buf.strip() and (not raw_line.strip() or raw_line.lstrip().startswith("--")):
                                 continue
                             stmt_buf += raw_line
@@ -941,6 +947,27 @@ class ResearchStateDB(_StateCegDecisionMixin):
                 raise ValueError(f"Payload SHA-256 mismatch on {aid!r}: expected {exp}, computed {digest}")
         return aid, k, cjson, digest
 
+    @staticmethod
+    def _check_artifact_replay(conn, aid, k, digest):
+        existing = conn.execute(
+            "SELECT payload_sha256, kind FROM artifacts WHERE artifact_id = ?", (aid,)
+        ).fetchone()
+        if existing is not None and (existing["payload_sha256"] != digest or existing["kind"] != k):
+            raise ValueError(
+                f"Artifact collision for {aid!r}: stored kind={existing['kind']!r}/sha={existing['payload_sha256'][:12]} "
+                f"vs incoming kind={k!r}/sha={digest[:12]}"
+            )
+        return existing is not None
+
+    @staticmethod
+    def _artifact_authority(conn, kind):
+        if str(kind).strip() not in ("claim_evidence_graph", "decision_ledger"):
+            return None
+        return {
+            r["artifact_id"]: (r["kind"], r["payload_sha256"], json.loads(r["payload_json"]))
+            for r in conn.execute("SELECT artifact_id, kind, payload_sha256, payload_json FROM artifacts")
+        }
+
     def _admit_artifact_in_tx(
         self,
         conn: sqlite3.Connection,
@@ -954,22 +981,12 @@ class ResearchStateDB(_StateCegDecisionMixin):
         receipts: Any = None,
         content_payloads: Any = None,
     ) -> Mapping[str, Any]:
-        auth_map: Optional[dict[str, tuple[str, str, Any]]] = None
-        if str(kind).strip() in ("claim_evidence_graph", "decision_ledger"):
-            auth_map = {
-                str(r["artifact_id"]): (
-                    str(r["kind"]),
-                    str(r["payload_sha256"]),
-                    json.loads(str(r["payload_json"])),
-                )
-                for r in conn.execute("SELECT artifact_id, kind, payload_sha256, payload_json FROM artifacts").fetchall()
-            }
         aid, k, cjson, digest = self._validate_artifact_semantics(
             artifact_id,
             kind,
             payload,
             expected_sha256,
-            authoritative_artifacts=auth_map,
+            authoritative_artifacts=self._artifact_authority(conn, kind),
             receipts=receipts,
             content_payloads=content_payloads,
         )
@@ -978,17 +995,8 @@ class ResearchStateDB(_StateCegDecisionMixin):
             raise ValueError(f"Invalid lineage relation {rel!r}; allowed={sorted(ALLOWED_LINEAGE_RELATIONS)}")
         parent_ids = [_require_str_id(pid, "parent_id") for pid in parents]
 
-        existing = conn.execute(
-            "SELECT payload_sha256, kind FROM artifacts WHERE artifact_id = ?", (aid,)
-        ).fetchone()
-        replayed = existing is not None
-        if existing is not None:
-            if existing["payload_sha256"] != digest or existing["kind"] != k:
-                raise ValueError(
-                    f"Artifact collision for {aid!r}: stored kind={existing['kind']!r}/sha={existing['payload_sha256'][:12]} "
-                    f"vs incoming kind={k!r}/sha={digest[:12]}"
-                )
-        else:
+        replayed = self._check_artifact_replay(conn, aid, k, digest)
+        if not replayed:
             conn.execute(
                 "INSERT INTO artifacts (artifact_id, kind, payload_json, payload_sha256) VALUES (?, ?, ?, ?)",
                 (aid, k, cjson, digest),

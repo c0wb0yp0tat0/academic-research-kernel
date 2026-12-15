@@ -1305,9 +1305,10 @@ def test_round3_minimal_closures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 
 
 def test_package_dependency_matrix_is_strictly_lower_triangular() -> None:
-    """Axiomatic Design gate: package module graph (static AST + dynamic _MODULE_MAP) has 0 cycles and 0 upper-triangular edges."""
+    """Check the documented standard and expanded graphs, including lazy routes."""
     import ast
 
+    import academic_research_kernel as package
     from academic_research_kernel import (
         double_blind_sanitizer,
         mcp_server,
@@ -1325,6 +1326,7 @@ def test_package_dependency_matrix_is_strictly_lower_triangular() -> None:
         mod_map[mod_name] = py_file
 
     deps: dict[str, set[str]] = {m: set() for m in mod_map}
+    handler_edges = set()
     for m, py_file in mod_map.items():
         tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
         for node in ast.walk(tree):
@@ -1363,6 +1365,12 @@ def test_package_dependency_matrix_is_strictly_lower_triangular() -> None:
                 full_dyn = f"academic_research_kernel.{node.args[0].value}"
                 if full_dyn in mod_map and full_dyn != m:
                     deps[m].add(full_dyn)
+            elif (
+                isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name) and node.func.value.id == "srv"
+                and node.func.attr == "_mod" and node.args and isinstance(node.args[0], ast.Constant)
+            ):
+                handler_edges.add((m, f"academic_research_kernel.{node.args[0].value}"))
 
     # Include dynamic importlib routing edges declared in mcp_server._LAZY_ATTRS
     for dyn_target in getattr(mcp_server, "_LAZY_ATTRS", {}).values():
@@ -1370,8 +1378,13 @@ def test_package_dependency_matrix_is_strictly_lower_triangular() -> None:
         if full_dyn in mod_map:
             deps["academic_research_kernel.mcp_server"].add(full_dyn)
 
-    total_edges = sum(len(vs) for vs in deps.values())
-    assert total_edges >= 70, f"Expected >= 70 static+dynamic intra-package edges, got {total_edges}"
+    standard = sum(map(len, deps.values()))
+    assert "academic_research_kernel._state_validators" not in deps["academic_research_kernel.cli"]
+    for origin, target in handler_edges:
+        deps[origin].add(target)
+    for module, _ in package._LAZY_PUBLIC_EXPORTS.values():
+        deps[package.__name__].add(f"{package.__name__}.{module}")
+    assert (len(deps), standard, sum(map(len, deps.values()))) == (41, 107, 121)
 
     index_counter = 0
     stack: list[str] = []
