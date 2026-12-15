@@ -16,6 +16,7 @@ classifiers = ["Programming Language :: Python :: 3", "Operating System :: OS In
 
 [project.scripts]
 academic-research-kernel = "academic_research_kernel.cli:main"
+academic-research-kernel-mcp = "academic_research_kernel.mcp_server:main"
 
 [project.optional-dependencies]
 research = ["pypdf==7.0.0", "fonttools==4.65.0"]
@@ -30,9 +31,11 @@ packages = ["src/academic_research_kernel"]
 [tool.hatch.build.targets.sdist]
 only-include = [
     "src/academic_research_kernel",
+    "schemas",
     "tests",
     "examples",
     "skills",
+    "tools/benchmarks",
     "pyproject.toml",
     "uv.lock",
     "requirements-qa.txt",
@@ -42,6 +45,19 @@ only-include = [
     "SLL-APPLICATION.json",
     "README.md",
     "README.zh-CN.md",
+    "CONTRIBUTING.md",
+    "docs/index.html",
+    "docs/assets/architecture.svg",
+    "docs/assets/architecture.zh-CN.svg",
+    "docs/benchmarks",
+    "docs/getting-started.md",
+    "docs/getting-started.zh-CN.md",
+    "docs/kernel-architecture.md",
+    "docs/kernel-architecture.zh-CN.md",
+    "docs/case-studies.md",
+    "docs/case-studies.zh-CN.md",
+    "docs/distribution-release.md",
+    "docs/distribution-release.zh-CN.md",
     "CHANGELOG.md",
     "REPOSITORY-IDENTITY.md",
     "LICENSE",

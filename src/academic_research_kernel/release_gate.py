@@ -18,7 +18,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-from typing import Any
+from typing import Any, Optional
 from urllib.error import HTTPError
 from urllib.request import Request
 import venv
@@ -82,6 +82,281 @@ def _read_literal_version(src_text: str) -> str:
     ]
     require(len(found) == 1, "source _version.py must declare exactly one literal __version__")
     return found[0]
+
+
+
+_FORBIDDEN_PRIVATE_SEGMENT_SHA256: frozenset[str] = frozenset(['8ef4091ea30686929943b7734250a9d0e84c0e80fffe385f76b54ad88c9f5ac2', '9ac8758b7c37d00afb727ff09c0f141c33c8b576335c1d32a0db603e2529a97b', 'd69db26afa12005be9202f63499ebec6a2b79afa541ce0b1f3c5dc6384a1b8cc'])
+_HYGIENE_SKIP_DIRS: frozenset[str] = frozenset({".git", ".venv", "__pycache__", ".pytest_cache", "dist", "build", ".mypy_cache", ".ruff_cache"})
+_SLUG_TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
+_ALNUM_TOKEN_RE = re.compile(r"[A-Za-z0-9]+")
+
+
+def _fold_ast_str_expr(node: ast.AST) -> str | None:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left = _fold_ast_str_expr(node.left)
+        right = _fold_ast_str_expr(node.right)
+        if left is not None and right is not None:
+            return left + right
+    if isinstance(node, ast.JoinedStr):
+        parts: list[str] = []
+        for v in node.values:
+            if isinstance(v, ast.Constant) and isinstance(v.value, str):
+                parts.append(v.value)
+        return "".join(parts) if parts else None
+    return None
+
+
+def _find_forbidden_private_hash(text: str) -> Optional[str]:
+    candidates = set(_SLUG_TOKEN_RE.findall(text)) | set(_ALNUM_TOKEN_RE.findall(text))
+    for tok in candidates:
+        h = hashlib.sha256(tok.lower().encode("utf-8")).hexdigest()
+        if h in _FORBIDDEN_PRIVATE_SEGMENT_SHA256:
+            return h
+    return None
+
+
+def _safe_hygiene_label(rel: str, *, suffix: str = "", force_redact: bool = False) -> str:
+    if force_redact or _find_forbidden_private_hash(rel) is not None:
+        red_h = hashlib.sha256(rel.encode("utf-8", errors="surrogateescape")).hexdigest()[:12]
+        base = f"<redacted-path sha256={red_h}>"
+    else:
+        base = rel
+    return f"{base}{suffix}"
+
+
+def _scan_text_segments_for_private_hashes(text: str, rel_label: str) -> None:
+    matched_h = _find_forbidden_private_hash(text)
+    if matched_h is not None:
+        raise ValueError(f"Privacy/hygiene violation in {rel_label} (matched forbidden SHA-256 segment {matched_h[:12]})")
+
+
+def _scan_member_bytes_and_name(rel: str, raw_bytes: Optional[bytes]) -> None:
+    _scan_text_segments_for_private_hashes(rel, _safe_hygiene_label(rel, suffix=" (filename)"))
+    if raw_bytes is None:
+        return
+    safe_lbl = _safe_hygiene_label(rel)
+    decoded = raw_bytes.decode("utf-8", errors="surrogateescape")
+    _scan_text_segments_for_private_hashes(decoded, safe_lbl)
+    if rel.lower().endswith(".py"):
+        try:
+            tree = ast.parse(decoded)
+        except SyntaxError:
+            tree = None
+        if tree is not None:
+            for node in ast.walk(tree):
+                folded = _fold_ast_str_expr(node)
+                if folded:
+                    _scan_text_segments_for_private_hashes(folded, _safe_hygiene_label(rel, suffix=" (AST folded)"))
+
+
+def _read_and_scan_archive(archive_path: Path) -> tuple[dict[str, object], dict[str, bytes], list[Any], bytes]:
+    raw_label_name = Path(archive_path).name if isinstance(archive_path, (str, Path)) else "archive"
+    ap: Optional[Path] = None
+    pre_err: Optional[str] = None
+    try:
+        ap = safe_path(archive_path, must_exist=True)
+    except Exception as exc:
+        pre_err = f"Unreadable archive {_safe_hygiene_label(raw_label_name, force_redact=True)} ({type(exc).__name__})"
+    if pre_err is not None or ap is None:
+        raise ValueError(pre_err or "Unreadable archive") from None
+    _scan_member_bytes_and_name(ap.name, None)
+    name_low = ap.name.lower()
+    is_zip = name_low.endswith((".whl", ".zip"))
+    is_tar = name_low.endswith((".tar.gz", ".tgz"))
+    if not (is_zip or is_tar):
+        raise ValueError(f"Unsupported archive type for hygiene scan: {_safe_hygiene_label(ap.name, force_redact=True)}")
+    err_msg: Optional[str] = None
+    archive_bytes: Optional[bytes] = None
+    try:
+        archive_bytes = ap.read_bytes()
+    except Exception as exc:
+        kind_lbl = "zip" if is_zip else "tar"
+        err_msg = f"Unreadable {kind_lbl} archive {_safe_hygiene_label(ap.name, force_redact=True)} ({type(exc).__name__})"
+    if err_msg is not None or archive_bytes is None:
+        raise ValueError(err_msg or "Unreadable archive") from None
+    scanned = 0
+    files_map: dict[str, bytes] = {}
+    meta_entries: list[Any] = []
+    if is_zip:
+        try:
+            zf_ctx = zipfile.ZipFile(io.BytesIO(archive_bytes), "r")
+        except Exception as exc:
+            err_msg = f"Unreadable zip archive {_safe_hygiene_label(ap.name, force_redact=True)} ({type(exc).__name__})"
+            zf_ctx = None
+        if err_msg is not None or zf_ctx is None:
+            raise ValueError(err_msg or "Unreadable zip archive") from None
+        with zf_ctx as zf:
+            infos: list[zipfile.ZipInfo] = []
+            try:
+                infos = zf.infolist()
+            except Exception as exc:
+                err_msg = f"Unreadable zip archive {_safe_hygiene_label(ap.name, force_redact=True)} ({type(exc).__name__})"
+            if err_msg is not None:
+                raise ValueError(err_msg) from None
+            meta_entries = infos
+            for info in infos:
+                _scan_member_bytes_and_name(info.filename, None)
+            for info in infos:
+                if not info.is_dir():
+                    payload = None
+                    try:
+                        payload = zf.read(info)
+                    except Exception as exc:
+                        err_msg = f"Unreadable zip archive member {_safe_hygiene_label(info.filename, force_redact=True)} ({type(exc).__name__})"
+                    if err_msg is not None or payload is None:
+                        raise ValueError(err_msg or "Unreadable zip archive member") from None
+                    _scan_member_bytes_and_name(info.filename, payload)
+                    files_map[info.filename] = payload
+                scanned += 1
+    else:
+        try:
+            tf_ctx = tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz")
+        except Exception as exc:
+            err_msg = f"Unreadable tar archive {_safe_hygiene_label(ap.name, force_redact=True)} ({type(exc).__name__})"
+            tf_ctx = None
+        if err_msg is not None or tf_ctx is None:
+            raise ValueError(err_msg or "Unreadable tar archive") from None
+        with tf_ctx as tf:
+            members = []
+            try:
+                members = tf.getmembers()
+            except Exception as exc:
+                err_msg = f"Unreadable tar archive {_safe_hygiene_label(ap.name, force_redact=True)} ({type(exc).__name__})"
+            if err_msg is not None:
+                raise ValueError(err_msg) from None
+            meta_entries = members
+            for m in members:
+                if getattr(m, "linkname", ""):
+                    _scan_member_bytes_and_name(m.linkname, None)
+                _scan_member_bytes_and_name(m.name, None)
+            for m in members:
+                if m.isfile():
+                    payload = None
+                    try:
+                        ex = tf.extractfile(m)
+                        payload = ex.read() if ex is not None else None
+                    except Exception as exc:
+                        err_msg = f"Unreadable tar archive member {_safe_hygiene_label(m.name, force_redact=True)} ({type(exc).__name__})"
+                    if err_msg is not None or payload is None:
+                        raise ValueError(
+                            err_msg or f"Unreadable tar archive member {_safe_hygiene_label(m.name, force_redact=True)}"
+                        ) from None
+                    _scan_member_bytes_and_name(m.name, payload)
+                    files_map[m.name] = payload
+                scanned += 1
+    report = {
+        "status": "ok",
+        "archive_sha256_prefix": hashlib.sha256(archive_bytes).hexdigest()[:12],
+        "members_scanned": scanned,
+    }
+    return report, files_map, meta_entries, archive_bytes
+
+
+def verify_archive_privacy_and_hygiene(archive_path: Path) -> dict[str, object]:
+    """Scan outer archive name, every member path first (before reading bytes), file payloads, and Python AST folding."""
+    report, _, _, _ = _read_and_scan_archive(archive_path)
+    return report
+
+
+def verify_privacy_and_hygiene(root: Path) -> dict[str, object]:
+    """Scan all non-gitignored workspace paths, directory names, symlink targets (without following), file bytes, and AST concatenations."""
+    target_root = safe_path(root, must_exist=True)
+    has_git = (target_root / ".git").exists()
+    tracked_rels: set[str] = set()
+    tracked_or_ancestors: set[str] = set()
+    if has_git:
+        git_err: Optional[str] = None
+        try:
+            ls_proc = subprocess.run(
+                ["git", "-C", str(target_root), "--no-optional-locks", "ls-files", "-z", "--cached"],
+                capture_output=True,
+                check=False,
+            )
+        except Exception as exc:
+            ls_proc = None
+            git_err = f"Git index enumeration failed during hygiene scan for {_safe_hygiene_label(target_root.name, force_redact=True)} ({type(exc).__name__})"
+        if git_err is not None or ls_proc is None or ls_proc.returncode != 0:
+            code_note = f"exit {ls_proc.returncode}" if ls_proc is not None else "exec error"
+            raise ValueError(
+                git_err
+                or f"Git index enumeration failed during hygiene scan for {_safe_hygiene_label(target_root.name, force_redact=True)} ({code_note})"
+            )
+        for raw_tr in ls_proc.stdout.split(b"\x00"):
+            if raw_tr:
+                tr_s = raw_tr.decode("utf-8", errors="surrogateescape").rstrip("/")
+                tracked_rels.add(tr_s)
+                parts = tr_s.split("/")
+                for i in range(1, len(parts) + 1):
+                    tracked_or_ancestors.add("/".join(parts[:i]))
+
+    rel_entries: list[tuple[str, Path, str]] = []
+    seen_rels: set[str] = set()
+    for cur_root, dirs, files in os.walk(target_root, topdown=True, followlinks=False):
+        cur_p = Path(cur_root)
+        kept_dirs: list[str] = []
+        for d in sorted(dirs):
+            if d == ".git":
+                continue
+            dp = cur_p / d
+            rel_d = dp.relative_to(target_root).as_posix()
+            if d in _HYGIENE_SKIP_DIRS and rel_d not in tracked_or_ancestors:
+                continue
+            seen_rels.add(rel_d)
+            if os.path.islink(dp):
+                rel_entries.append((rel_d, dp, "symlink"))
+            else:
+                rel_entries.append((rel_d, dp, "dir"))
+                kept_dirs.append(d)
+        dirs[:] = kept_dirs
+        for fname in sorted(files):
+            fp = cur_p / fname
+            rel_f = fp.relative_to(target_root).as_posix()
+            seen_rels.add(rel_f)
+            rel_entries.append((rel_f, fp, "symlink" if os.path.islink(fp) else "file"))
+
+    for tr_rel in sorted(tracked_rels - seen_rels):
+        tp = target_root / tr_rel
+        if os.path.islink(tp):
+            rel_entries.append((tr_rel, tp, "symlink"))
+        elif tp.is_file():
+            rel_entries.append((tr_rel, tp, "file"))
+
+    ignored_rels: set[str] = set()
+    if has_git and rel_entries:
+        stdin_payload = b"".join(r.encode("utf-8", errors="surrogateescape") + b"\x00" for r, _, _ in rel_entries)
+        ig_proc = subprocess.run(
+            ["git", "-C", str(target_root), "--no-optional-locks", "check-ignore", "-z", "--stdin"],
+            input=stdin_payload,
+            capture_output=True,
+            check=False,
+        )
+        if ig_proc.returncode in (0, 1):
+            for raw_ig in ig_proc.stdout.split(b"\x00"):
+                if raw_ig:
+                    ignored_rels.add(raw_ig.decode("utf-8", errors="surrogateescape").rstrip("/"))
+
+    def _is_git_ignored(rel_path: str) -> bool:
+        if rel_path in tracked_or_ancestors:
+            return False
+        return rel_path in ignored_rels
+
+    scanned = 0
+    for rel, entry_p, kind in rel_entries:
+        if _is_git_ignored(rel):
+            continue
+        if kind == "dir":
+            _scan_member_bytes_and_name(rel, None)
+        elif kind == "symlink":
+            _scan_member_bytes_and_name(rel, None)
+            link_target = str(os.readlink(entry_p))
+            _scan_text_segments_for_private_hashes(link_target, _safe_hygiene_label(rel, suffix=" (symlink target)"))
+            scanned += 1
+        else:
+            _scan_member_bytes_and_name(rel, entry_p.read_bytes())
+            scanned += 1
+    return {"status": "ok", "files_scanned": scanned}
 
 
 def verify_sll_preserved_files(root: Path) -> dict[str, str]:
@@ -311,6 +586,10 @@ def _verify_wheel_dist_info(
         actual_scripts.get("academic-research-kernel") == "academic_research_kernel.cli:main",
         f"wheel console_scripts mismatch: {actual_scripts!r}",
     )
+    require(
+        actual_scripts.get("academic-research-kernel-mcp") == "academic_research_kernel.mcp_server:main",
+        f"wheel academic-research-kernel-mcp console_scripts mismatch: {actual_scripts!r}",
+    )
 
     require(bool((parsed.get("Requires-Python") or "").strip()), "wheel METADATA missing Requires-Python")
     decl_pe = {re.sub(r"[-_.]+", "-", str(x).strip().lower()) for x in (parsed.get_all("Provides-Extra") or []) if str(x).strip()}
@@ -363,21 +642,21 @@ def inspect_artifact(path: Path, version: str, *, source_root: Path | None = Non
     if source_root is not None:
         source_root = safe_path(source_root, must_exist=True)
     validate_version_tag(version, f"v{version}")
-    require(path.name in package_filenames(version), f"unexpected package filename: {path.name}")
-    require(path.is_file() and not path.is_symlink(), f"package must be a regular file: {path}")
-    raw_bytes = path.read_bytes()
+    require(path.name in package_filenames(version), f"unexpected package filename: {_safe_hygiene_label(path.name)}")
+    require(path.is_file() and not path.is_symlink(), "package must be a regular file")
+    _, files, meta_entries, raw_bytes = _read_and_scan_archive(path)
+    if source_root is not None:
+        verify_privacy_and_hygiene(source_root)
     sha = hashlib.sha256(raw_bytes).hexdigest()
 
     if path.suffix == ".whl":
-        with zipfile.ZipFile(path) as zf:
-            infos = zf.infolist()
-            names = [i.filename for i in infos]
-            require(len(names) == len(set(names)), "duplicate wheel archive member")
-            require(
-                all(((i.external_attr >> 16) & 0o170000) != 0o120000 for i in infos),
-                "wheel archive symlinks are forbidden",
-            )
-            files = {i.filename: zf.read(i.filename) for i in infos if not i.filename.endswith("/")}
+        infos = meta_entries
+        names = [i.filename for i in infos]
+        require(len(names) == len(set(names)), "duplicate wheel archive member")
+        require(
+            all(((i.external_attr >> 16) & 0o170000) != 0o120000 for i in infos),
+            "wheel archive symlinks are forbidden",
+        )
         dist_info_prefix = f"{DIST_PREFIX}-{version}.dist-info/"
         _verify_wheel_dist_info(files, dist_info_prefix, version, source_root=source_root)
         ver_key = "academic_research_kernel/_version.py"
@@ -403,19 +682,12 @@ def inspect_artifact(path: Path, version: str, *, source_root: Path | None = Non
                 "wheel package member set differs from tagged source tree",
             )
             for rel_k, exp_b in expected_pkg_files.items():
-                require(actual_pkg_files[rel_k] == exp_b, f"wheel member bytes differ from tagged source: {rel_k}")
+                require(actual_pkg_files[rel_k] == exp_b, f"wheel member bytes differ from tagged source: {_safe_hygiene_label(rel_k)}")
     else:
-        with tarfile.open(path, "r:gz") as tf:
-            members = tf.getmembers()
-            mnames = [m.name for m in members]
-            require(len(mnames) == len(set(mnames)), "duplicate sdist archive member")
-            require(all(m.isfile() or m.isdir() for m in members), "sdist links or special files are forbidden")
-            files = {}
-            for m in members:
-                if m.isfile():
-                    extracted = tf.extractfile(m)
-                    require(extracted is not None, f"unreadable sdist member: {m.name}")
-                    files[m.name] = extracted.read()
+        members = meta_entries
+        mnames = [m.name for m in members]
+        require(len(mnames) == len(set(mnames)), "duplicate sdist archive member")
+        require(all(m.isfile() or m.isdir() for m in members), "sdist links or special files are forbidden")
         prefix = f"{DIST_PREFIX}-{version}/"
         pkg_info_key = f"{prefix}PKG-INFO"
         require(pkg_info_key in files, f"sdist missing {pkg_info_key}")
@@ -496,18 +768,19 @@ def inspect_artifact(path: Path, version: str, *, source_root: Path | None = Non
             expected_all_rels = _expected_sdist_rels(source_root, pyproj)
             actual_rels = set()
             for member_name, member_bytes in files.items():
-                require(member_name.startswith(prefix), f"unexpected top-level sdist member: {member_name}")
+                require(member_name.startswith(prefix), f"unexpected top-level sdist member: {_safe_hygiene_label(member_name)}")
                 rel_s = member_name[len(prefix) :]
                 if rel_s == "PKG-INFO":
                     continue
                 actual_rels.add(rel_s)
                 src_fp = safe_path(source_root / rel_s, root=source_root, must_exist=True)
-                require(src_fp.read_bytes() == member_bytes, f"sdist member bytes differ from tagged source: {rel_s}")
+                require(src_fp.read_bytes() == member_bytes, f"sdist member bytes differ from tagged source: {_safe_hygiene_label(rel_s)}")
             missing_rels = sorted(expected_all_rels - actual_rels)
             extra_rels = sorted(actual_rels - expected_all_rels - {".gitignore"})
             require(
                 not missing_rels and not extra_rels,
-                f"sdist member set differs from pyproject only-include (missing={missing_rels[:5]}, extra={extra_rels[:5]})",
+                "sdist member set differs from pyproject only-include "
+                f"(missing_count={len(missing_rels)}, extra_count={len(extra_rels)})",
             )
 
     return {
@@ -755,14 +1028,71 @@ def run_command_smoke(cmd_prefix: list[str], expected_version: str) -> dict[str,
     return {"status": "ok", "version": expected_version, "mcp_tools": 24}
 
 
-def _venv_console_script(venv_dir: Path) -> Path:
+def run_standalone_mcp_smoke(mcp_cmd: list[str], expected_version: str) -> dict[str, object]:
+    """Exercise the standalone `academic-research-kernel-mcp` executable over LSP Content-Length framing."""
+    require(bool(mcp_cmd), "MCP command cannot be empty")
+    env = _scrubbed_env()
+
+    def _lsp_frame(obj: object) -> bytes:
+        raw = json.dumps(obj).encode("utf-8")
+        return (
+            b"traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01\r\n"
+            + f"Content-Length: {len(raw)}\r\n\r\n".encode("ascii")
+            + raw
+        )
+
+    reqs = (
+        _lsp_frame({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26"}})
+        + _lsp_frame({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        + _lsp_frame([
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "academic_check_percentage", "arguments": {"count": 8, "percent": 25.0, "n": 32}}},
+        ])
+    )
+    with tempfile.TemporaryDirectory() as td:
+        proc = subprocess.run(
+            mcp_cmd,
+            input=reqs,
+            cwd=Path(td),
+            env=env,
+            capture_output=True,
+            timeout=30,
+            check=True,
+        )
+    raw_out = proc.stdout
+    require(b"\r\r\n" not in raw_out, "standalone MCP server emitted malformed CR-CR-LF headers")
+    require(raw_out.startswith(b"Content-Length: "), "standalone MCP server did not reply with Content-Length header")
+    frames: list[object] = []
+    pos = 0
+    while pos < len(raw_out):
+        sep = raw_out.find(b"\r\n\r\n", pos)
+        require(sep != -1, "standalone MCP server emitted truncated LSP header")
+        hdr = raw_out[pos:sep].decode("ascii")
+        clen = int(hdr.split(":", 1)[1].strip())
+        body_start = sep + 4
+        frames.append(json.loads(raw_out[body_start : body_start + clen].decode("utf-8")))
+        pos = body_start + clen
+    require(len(frames) == 2, f"expected 2 LSP response frames, got {len(frames)}")
+    init_resp, batch_resp = frames
+    require(
+        isinstance(init_resp, dict) and init_resp.get("result", {}).get("serverInfo", {}).get("version") == expected_version,
+        "standalone MCP server version mismatch",
+    )
+    require(isinstance(batch_resp, list) and len(batch_resp) == 2, "standalone MCP batch did not return 2 items")
+    require(len(batch_resp[0]["result"]["tools"]) == 24, "standalone MCP tools/list did not return 24 tools")
+    tool_pay = json.loads(batch_resp[1]["result"]["content"][0]["text"])
+    require(tool_pay.get("consistent") is True, f"standalone MCP batch tool call failed: {tool_pay}")
+    return {"status": "ok", "version": expected_version}
+
+
+def _venv_console_script(venv_dir: Path, script_name: str = "academic-research-kernel") -> Path:
     if os.name == "nt":
-        for cand in ("Scripts/academic-research-kernel.exe", "Scripts/academic-research-kernel.cmd", "Scripts/academic-research-kernel"):
+        for cand in (f"Scripts/{script_name}.exe", f"Scripts/{script_name}.cmd", f"Scripts/{script_name}"):
             p = venv_dir / cand
             if p.is_file():
                 return p
-        return venv_dir / "Scripts/academic-research-kernel.exe"
-    return venv_dir / "bin/academic-research-kernel"
+        return venv_dir / f"Scripts/{script_name}.exe"
+    return venv_dir / f"bin/{script_name}"
 
 
 def _build_wheel_from_sdist(sdist_path: Path, out_dir: Path) -> Path:
@@ -831,11 +1161,14 @@ def run_package_acceptance(
             check=True,
         )
         cli_whl = _venv_console_script(venv_whl)
+        mcp_whl = _venv_console_script(venv_whl, "academic-research-kernel-mcp")
         require(cli_whl.is_file(), f"installed wheel did not create console script {cli_whl}")
+        require(mcp_whl.is_file(), f"installed wheel did not create MCP console script {mcp_whl}")
         res_whl = run_command_smoke([str(cli_whl)], version)
+        run_standalone_mcp_smoke([str(mcp_whl)], version)
         run_command_smoke([str(py_whl), "-I", "-m", "academic_research_kernel"], version)
 
-        # 2. Isolated venv B: build wheel from published sdist, inspect it, install it, and verify console script
+        # 2. Isolated venv B: build wheel from published sdist, inspect it, install it, and verify BOTH console scripts
         sdist_whl = _build_wheel_from_sdist(sdists[0], tmp / "sdist-built-wheel")
         inspect_artifact(sdist_whl, version, source_root=eff_root)
         venv_sd = tmp / "isolated-venv-sdist"
@@ -847,8 +1180,11 @@ def run_package_acceptance(
             check=True,
         )
         cli_sd = _venv_console_script(venv_sd)
+        mcp_sd = _venv_console_script(venv_sd, "academic-research-kernel-mcp")
         require(cli_sd.is_file(), f"sdist-built wheel did not create console script {cli_sd}")
+        require(mcp_sd.is_file(), f"sdist-built wheel did not create MCP console script {mcp_sd}")
         run_command_smoke([str(cli_sd)], version)
+        run_standalone_mcp_smoke([str(mcp_sd)], version)
         return res_whl
 
 

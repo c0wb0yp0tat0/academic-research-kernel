@@ -1634,7 +1634,7 @@ def test_release_identity_and_user_agent_version_synchronization() -> None:
     )
 
     repo_root = Path(__file__).resolve().parents[1]
-    assert __version__ == "3.1.0"
+    assert __version__ == "3.2.0"
     for ua_mod in (
         build_citation_graph,
         check_updates,
@@ -1656,7 +1656,8 @@ def test_release_identity_and_user_agent_version_synchronization() -> None:
         assert all(pkg["version"] == __version__ for pkg in server["packages"])
 
     changelog = (repo_root / "CHANGELOG.md").read_text("utf-8")
-    assert f"## {__version__} — 2026-11-28" in changelog
+    assert "## 3.1.0 — 2026-11-28" in changelog
+    assert f"## {__version__} — 2026-12-11" in changelog
 
     for skill_md in sorted((repo_root / "skills").glob("*/SKILL.md")):
         rel = skill_md.relative_to(repo_root / "skills")

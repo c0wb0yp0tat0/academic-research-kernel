@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "academic-skills",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Stdlib-first SQLite STRICT academic research audit, citation verification, peer-review forensics, and multi-model deliberation skills.",
   "author": {
     "name": "Junfu Shi (SJF, xngg1021)",
@@ -10,8 +10,6 @@
   "homepage": "https://github.com/xngg1021/academic-research-kernel",
   "repository": "https://github.com/xngg1021/academic-research-kernel.git",
   "license": "LicenseRef-Source-Lineage-1.0",
-  "skills": "skills/",
-  "mcpServers": "mcp.json",
   "keywords": [
     "academic",
     "research",

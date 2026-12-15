@@ -5,14 +5,14 @@
 Priority order in `academic_research_kernel.repro_checklist`:
 1. **`inconsistent`**: Any stage has status `mismatch` (e.g., repository identity does not match paper, or measured metrics contradict claimed direction).
 2. **`blocked`**: Any hard stage (`identity`, `code-link`, `repo-identity`, `dependencies`, `build-install`, `smoke-run`) is not `pass` (`missing`, `skipped`, `unknown`, `fail`, or `blocked`). Unchecked hard stages never default to pass.
-3. **`reproducible`**: All 14 stages are `pass` (only `dataset`, `model-weights`, or `license` may be `skipped` with `waived: true` and explicit `reason`), and `metric-diff` is `pass`.
+3. **`reproducible`**: All 14 stages pass or have a valid waiver. Only `dataset`, `model-weights`, and `license` can be `skipped` with `waived: true` and a nonempty `reason`; `metric-diff` must pass.
 4. **`partially-reproducible`**: Hard stages pass, but soft stages or `metric-diff` have remaining gaps.
 
 Independent factual `tier` axis: `no-code-found` -> `environment-broken` -> `runs` -> `direction-reproduced` -> `numbers-reproduced` (or `null` when `identity` is unverified).
 
 ## 2. Claim-Evidence Graph (`CEG`) Step-by-Step Workflow
 
-1. **Register claims, supporting/contradicting receipts, and inter-claim relations**:
+1. **Register claims, supporting/contradicting receipts, and inter-claim relations**. The example assumes the two evidence artifacts were already registered via `ledger --action register-artifact` with their actual payloads:
    ```bash
    academic-research-kernel ledger --db ./state.sqlite3 --action add-claim \
      --claim-id c1 --text "Latency drops by 38.4% at batch size 16." \

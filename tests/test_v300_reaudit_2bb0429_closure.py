@@ -73,7 +73,9 @@ def _make_wheel_from_source(dest: Path, *, mutate_files=None) -> Path:
         b"Wheel-Version: 1.0\nGenerator: test\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
     )
     files[f"{dist_info}/entry_points.txt"] = (
-        b"[console_scripts]\nacademic-research-kernel = academic_research_kernel.cli:main\n"
+        b"[console_scripts]\n"
+        b"academic-research-kernel = academic_research_kernel.cli:main\n"
+        b"academic-research-kernel-mcp = academic_research_kernel.mcp_server:main\n"
     )
     for lic_rel in proj.get("license-files") or ():
         lic_norm = str(lic_rel).replace("\\", "/").lstrip("./")

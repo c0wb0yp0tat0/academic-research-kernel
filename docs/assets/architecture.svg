@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 540" width="860" height="540" role="img" aria-label="academic-research-kernel v3.2.0 monochrome architecture diagram">
+  <!-- Outer Monochrome Canvas -->
+  <rect x="0.5" y="0.5" width="859" height="539" rx="6" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+
+  <!-- Header -->
+  <text x="26" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#111111">academic-research-kernel v3.2.0 — Deterministic Verification &amp; State Architecture</text>
+  <text x="26" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#444444">41 lower-triangular modules (107 acyclic edges)  ·  entry surfaces  →  deterministic checks  →  SQLite state &amp; isolated I/O</text>
+  <line x1="26" y1="68" x2="834" y2="68" stroke="#CCCCCC" stroke-width="1"/>
+
+  <!-- ================= CONNECTORS (drawn BEFORE boxes, ZERO crossings) ================= -->
+  <line x1="154" y1="164" x2="154" y2="199" stroke="#111111" stroke-width="1.5"/>
+  <polygon points="154,206 149.5,198 158.5,198" fill="#111111"/>
+
+  <line x1="430" y1="164" x2="430" y2="199" stroke="#111111" stroke-width="1.5"/>
+  <polygon points="430,206 425.5,198 434.5,198" fill="#111111"/>
+
+  <line x1="706" y1="164" x2="706" y2="199" stroke="#111111" stroke-width="1.5"/>
+  <polygon points="706,206 701.5,198 710.5,198" fill="#111111"/>
+
+  <line x1="154" y1="184" x2="706" y2="184" stroke="#111111" stroke-width="1.2"/>
+  <circle cx="154" cy="184" r="2.6" fill="#111111"/>
+  <circle cx="430" cy="184" r="2.6" fill="#111111"/>
+  <circle cx="706" cy="184" r="2.6" fill="#111111"/>
+
+  <!-- Layer 2 (y=322) -> Layer 3 (y=366): 44px clean routing lane, ZERO crossings -->
+  <line x1="154" y1="322" x2="154" y2="357" stroke="#111111" stroke-width="1.5"/>
+  <polygon points="154,364 149.5,356 158.5,356" fill="#111111"/>
+
+  <line x1="380" y1="322" x2="380" y2="357" stroke="#111111" stroke-width="1.5"/>
+  <polygon points="380,364 375.5,356 384.5,356" fill="#111111"/>
+
+  <path d="M 620 322 L 620 342 L 460 342 L 460 357" fill="none" stroke="#111111" stroke-width="1.5"/>
+  <polygon points="460,364 455.5,356 464.5,356" fill="#111111"/>
+
+  <line x1="740" y1="322" x2="740" y2="357" stroke="#333333" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <polygon points="740,364 735.5,356 744.5,356" fill="#333333"/>
+
+  <!-- ================= LAYER 1: THREE ENTRY SURFACES ================= -->
+  <rect x="26" y="82" width="256" height="82" rx="4" fill="#F7F7F7" stroke="#111111" stroke-width="1.2"/>
+  <text x="40" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.2" font-weight="700" fill="#111111">1A. Command-Line Interface</text>
+  <text x="40" y="125" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#111111">academic-research-kernel</text>
+  <text x="40" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#444444">20 command groups · ~25 ms pkg import</text>
+
+  <rect x="302" y="82" width="256" height="82" rx="4" fill="#F7F7F7" stroke="#111111" stroke-width="1.2"/>
+  <text x="316" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.2" font-weight="700" fill="#111111">1B. Standalone stdio MCP</text>
+  <text x="316" y="125" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#111111">academic-research-kernel-mcp</text>
+  <text x="316" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#444444">24 tools · JSONL &amp; Content-Length</text>
+
+  <rect x="578" y="82" width="256" height="82" rx="4" fill="#F7F7F7" stroke="#111111" stroke-width="1.2"/>
+  <text x="592" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.2" font-weight="700" fill="#111111">1C. 7 Skills &amp; Python API</text>
+  <text x="592" y="125" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#111111">skills/*/SKILL.md · PEP 562</text>
+  <text x="592" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#444444">26 JSON Schemas · lazy module load</text>
+
+  <!-- ================= LAYER 2: DETERMINISTIC VERIFICATION ENGINES ================= -->
+  <rect x="26" y="206" width="256" height="116" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+  <text x="40" y="229" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.2" font-weight="700" fill="#111111">2A. Manuscript &amp; BibTeX Gate</text>
+  <line x1="40" y1="238" x2="268" y2="238" stroke="#E0E0E0" stroke-width="1"/>
+  <text x="40" y="259" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#222222">· Multi-file \input TeX bundle walk</text>
+  <text x="40" y="281" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#222222">· Uncited refs &amp; page-limit checks</text>
+  <text x="40" y="303" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#222222">· Anonymity &amp; % ark:claim binding</text>
+
+  <rect x="302" y="206" width="256" height="116" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+  <text x="316" y="229" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.2" font-weight="700" fill="#111111">2B. Quantitative &amp; Meta Engines</text>
+  <line x1="316" y1="238" x2="544" y2="238" stroke="#E0E0E0" stroke-width="1"/>
+  <text x="316" y="259" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#222222">· Decimal p-value rounding bounds</text>
+  <text x="316" y="281" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#222222">· Table partition &amp; physical limits</text>
+  <text x="316" y="303" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#222222">· DL / WLS meta-pooling &amp; booktabs</text>
+
+  <rect x="578" y="206" width="256" height="116" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+  <text x="592" y="229" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.2" font-weight="700" fill="#111111">2C. Citations, Reviews &amp; Panel</text>
+  <line x1="592" y1="238" x2="820" y2="238" stroke="#E0E0E0" stroke-width="1"/>
+  <text x="592" y="259" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#222222">· Three-valued DOI &amp; retraction watch</text>
+  <text x="592" y="281" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#222222">· Offline 7-snapshot OpenReview audit</text>
+  <text x="592" y="303" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#222222">· SHA-bound multi-model blind review</text>
+
+  <!-- ================= LAYER 3: STATE CORE & ISOLATED I/O ================= -->
+  <rect x="26" y="366" width="472" height="122" rx="4" fill="#F5F5F5" stroke="#111111" stroke-width="1.6"/>
+  <text x="42" y="390" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#111111">3. Transactional SQLite STRICT + WAL Core (ResearchStateDB)</text>
+  <line x1="42" y1="400" x2="482" y2="400" stroke="#CCCCCC" stroke-width="1"/>
+  <text x="42" y="421" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.6" fill="#111111">· Guard (0x41524B33, v4) · 13 public + 14 import STRICT tables</text>
+  <text x="42" y="443" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.6" fill="#111111">· Claim–evidence (CEG) &amp; Research Decision Log JSON import/export</text>
+  <text x="42" y="465" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.6" font-weight="600" fill="#111111">· HMAC-SHA256 provenance · no writes for conflicts caught in preflight</text>
+
+  <rect x="540" y="366" width="294" height="122" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.4" stroke-dasharray="6,4"/>
+  <text x="556" y="390" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#111111">4. Isolated I/O Boundary (2A &amp; 2C)</text>
+  <line x1="556" y1="400" x2="818" y2="400" stroke="#E0E0E0" stroke-width="1"/>
+  <text x="556" y="421" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.6" fill="#222222">· Isolated python -I -c PDF worker</text>
+  <text x="566" y="443" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.6" fill="#222222">(/Info &amp; XMP scan, timeout cap)</text>
+  <text x="556" y="465" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.6" fill="#222222">· Public DNS-pinned HTTPS (no proxy)</text>
+
+  <!-- ================= LEGEND (y=514, strictly 26px below y=488) ================= -->
+  <line x1="26" y1="514" x2="60" y2="514" stroke="#111111" stroke-width="1.5"/>
+  <polygon points="65,514 58,510.5 58,517.5" fill="#111111"/>
+  <text x="73" y="518" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#333333">In-process deterministic call / atomic SQLite SAVEPOINT</text>
+
+  <line x1="432" y1="514" x2="466" y2="514" stroke="#333333" stroke-width="1.4" stroke-dasharray="4,3"/>
+  <polygon points="471,514 464,510.5 464,517.5" fill="#333333"/>
+  <text x="479" y="518" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#333333">Isolated boundary (child PDF process or DNS-pinned HTTPS)</text>
+</svg>

@@ -220,6 +220,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_doc = sub.add_parser("doctor", help="Offline diagnostic check")
     p_doc.add_argument("--json", action="store_true")
+    p_doc.add_argument("--output", help="Optional output file (.json automatically emits JSON)")
     sub.add_parser("mcp", help="Serve stdio JSON-RPC 2.0 MCP tools")
 
     for vw_alias in ("verify-source", "verify-work"):
@@ -379,13 +380,14 @@ def main(argv: list[str] | None = None) -> int:
     p_cp.add_argument("--output")
 
     p_lg = sub.add_parser("ledger", help="Manage SQLite-backed Claim-Evidence Graph (CEG) and Research Decision Ledger")
-    p_lg.add_argument("--db", "--state-db", dest="db", required=True)
+    p_lg.add_argument("--db", "--state-db", dest="db", required=False)
     p_lg.add_argument(
         "--action",
         choices=[
             "register-artifact",
             "add-claim",
             "export-ceg",
+            "import-ceg",
             "validate-ceg",
             "trace-claim",
             "link-claims",
@@ -393,6 +395,7 @@ def main(argv: list[str] | None = None) -> int:
             "transition-decision",
             "correct-decision",
             "export-decisions",
+            "import-decisions",
             "trace-decision",
             "validate-decisions",
         ],
@@ -404,7 +407,7 @@ def main(argv: list[str] | None = None) -> int:
     p_lg.add_argument("--text")
     p_lg.add_argument("--claim-type", default="empirical_finding")
     p_lg.add_argument("--artifact-id")
-    p_lg.add_argument("--artifact-kind", default="computed_evidence")
+    p_lg.add_argument("--artifact-kind", default=None)
     p_lg.add_argument("--payload-json")
     p_lg.add_argument("--payload-file")
     p_lg.add_argument("--locator", default="")
@@ -417,6 +420,7 @@ def main(argv: list[str] | None = None) -> int:
     p_lg.add_argument("--verdict", choices=["positive", "negative", "inconclusive", "unverifiable"], default="inconclusive")
     p_lg.add_argument("--is-negative-result", action="store_true")
     p_lg.add_argument("--superseded-by")
+    p_lg.add_argument("--strict-provenance", action="store_true", help="Fail validate-ceg if supported claims lack kernel-executed provenance")
     p_lg.add_argument("--output")
 
     p_res = sub.add_parser("research", help="Prepare/finish/replay/compare/skill paper research workflow")
@@ -443,14 +447,29 @@ def main(argv: list[str] | None = None) -> int:
     if cmd == "mcp":
         return _mod("mcp_server").main()
     if cmd == "doctor":
+        from ._stdlib import safe_path as _doc_safe_path
+
         rep = doctor()
-        if args.json:
-            _emit_json(rep)
+        out_path_raw = getattr(args, "output", None)
+        emit_as_json = bool(args.json or (isinstance(out_path_raw, str) and out_path_raw.lower().endswith(".json")))
+        if emit_as_json:
+            rendered_doc = json.dumps(rep, indent=2, ensure_ascii=False)
+            if out_path_raw:
+                out_p = _doc_safe_path(out_path_raw)
+                out_p.parent.mkdir(parents=True, exist_ok=True)
+                out_p.write_text(rendered_doc + "\n", encoding="utf-8")
+            print(rendered_doc)
         else:
-            print(f"academic-research-kernel {__version__}: {rep['status']}")
+            lines_doc = [f"academic-research-kernel {__version__}: {rep['status']}"]
             for k, v in rep.items():
                 if k not in ("version", "status"):
-                    print(f"{k}: {json.dumps(v, ensure_ascii=False)}")
+                    lines_doc.append(f"{k}: {json.dumps(v, ensure_ascii=False)}")
+            text_doc = "\n".join(lines_doc)
+            if out_path_raw:
+                out_p = _doc_safe_path(out_path_raw)
+                out_p.parent.mkdir(parents=True, exist_ok=True)
+                out_p.write_text(text_doc + "\n", encoding="utf-8")
+            print(text_doc)
         return 0 if rep["status"] == "ok" else 1
 
     try:
@@ -967,48 +986,66 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if cmd == "ledger":
+            from contextlib import contextmanager, nullcontext
             from .state_db import ResearchStateDB
 
-            mcp_m = _mod("mcp_server")
             act_l = args.action
+            if args.payload_file is not None and args.payload_json is not None:
+                raise ValueError("ledger accepts either --payload-file or --payload-json, not both")
+            has_payload = args.payload_file is not None or args.payload_json is not None
+            eff_kind = args.artifact_kind or "computed_evidence"
+            if not args.db and not (act_l in ("validate-ceg", "validate-decisions") and has_payload):
+                raise ValueError(f"ledger --action {act_l} requires --db / --state-db")
+
+            def _ledger_payload() -> Any:
+                if args.payload_file is not None:
+                    return json.loads(safe_path(args.payload_file, must_exist=True).read_text("utf-8"))
+                if args.payload_json is not None:
+                    return json.loads(args.payload_json)
+                raise ValueError(f"ledger --action {act_l} requires --payload-file or --payload-json")
+
             if act_l == "register-artifact":
                 if not args.artifact_id:
                     raise ValueError("ledger --action register-artifact requires --artifact-id and (--payload-json or --payload-file)")
-                if args.payload_file:
-                    art_payload = json.loads(safe_path(args.payload_file, must_exist=True).read_text("utf-8"))
-                elif args.payload_json:
-                    art_payload = json.loads(args.payload_json)
-                else:
-                    raise ValueError("ledger --action register-artifact requires --payload-json or --payload-file")
+                art_payload = _ledger_payload()
                 with ResearchStateDB(args.db) as db:
-                    res_art = thaw(db.register_artifact(args.artifact_id, args.artifact_kind, art_payload))
+                    res_art = thaw(db.register_artifact(args.artifact_id, eff_kind, art_payload))
                 _emit_json(res_art)
                 return 0
 
             def _ensure_registered_artifact(db: ResearchStateDB, aid: str) -> None:
+                if has_payload:
+                    db.register_artifact(aid, eff_kind, _ledger_payload())
+                    return
                 with db._read_snapshot() as conn:
-                    has_art = conn.execute("SELECT 1 FROM artifacts WHERE artifact_id = ?", (aid,)).fetchone()
-                if has_art is None:
-                    if args.payload_file or args.payload_json:
-                        art_payload = (
-                            json.loads(safe_path(args.payload_file, must_exist=True).read_text("utf-8"))
-                            if args.payload_file
-                            else json.loads(args.payload_json)
-                        )
-                        db.register_artifact(aid, args.artifact_kind, art_payload)
-                    else:
-                        raise ValueError(
-                            f"Unknown artifact_id {aid!r}; register empirical evidence artifact first via --action register-artifact (or supply --payload-json / --payload-file)"
-                        )
+                    row = conn.execute("SELECT kind FROM artifacts WHERE artifact_id = ?", (aid,)).fetchone()
+                if row is None:
+                    raise ValueError(
+                        f"Unknown artifact_id {aid!r}; register empirical evidence artifact first via --action register-artifact (or supply --payload-json / --payload-file)"
+                    )
+                if args.artifact_kind is not None and str(row["kind"]) != args.artifact_kind:
+                    raise ValueError(f"Artifact {aid!r} has kind {row['kind']!r}, expected {args.artifact_kind!r}")
+
+            @contextmanager
+            def _artifact_write():
+                aid = args.artifact_id
+                if aid and not has_payload:
+                    # Reject bad references before a writable open can initialize or migrate the DB.
+                    with ResearchStateDB(args.db, readonly=args.db != ":memory:") as lookup:
+                        _ensure_registered_artifact(lookup, aid)
+                with ResearchStateDB(args.db) as db, db.transaction():
+                    if aid:
+                        # Recheck on the writer in case the file changed, or register atomically.
+                        _ensure_registered_artifact(db, aid)
+                    yield db
 
             if act_l == "add-claim":
                 if not args.claim_id or not args.text:
                     raise ValueError("ledger --action add-claim requires --claim-id and --text")
                 st_norm = "qualifies" if args.stance == "contextualizes" else args.stance
-                with ResearchStateDB(args.db) as db:
+                with _artifact_write() as db:
                     ev_tuples: list[tuple[str, str, str]] = []
                     if args.artifact_id:
-                        _ensure_registered_artifact(db, args.artifact_id)
                         ev_tuples.append((args.artifact_id, st_norm, args.locator or ""))
                     res_c = thaw(db.add_claim(args.claim_id, args.text, evidence=ev_tuples, metadata={"claim_type": args.claim_type}))
                 _emit_json(res_c)
@@ -1029,24 +1066,83 @@ def main(argv: list[str] | None = None) -> int:
                     out_p.write_text(json.dumps(exported, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                 _emit_json(exported)
                 return 0
-            if act_l == "validate-ceg":
+            if act_l == "import-ceg":
+                imp_payload = _ledger_payload()
                 with ResearchStateDB(args.db) as db:
-                    exported = thaw(db.export_ceg_dict())
-                res_v = mcp_m.handle_tool_call("claim_evidence_validate", {"ceg": exported})
-                _emit_json(res_v)
-                return 0 if res_v.get("valid") else 1
+                    res_ic = thaw(db.import_ceg_dict(imp_payload))
+                _emit_json(res_ic)
+                return 0
+            if act_l == "import-decisions":
+                imp_dl = _ledger_payload()
+                with ResearchStateDB(args.db) as db:
+                    res_id = thaw(db.import_decision_ledger_dict(imp_dl))
+                _emit_json(res_id)
+                return 0
+            if act_l in ("validate-ceg", "validate-decisions"):
+                incoming = _ledger_payload() if has_payload else None
+                if has_payload and incoming is None:
+                    raise ValueError(f"ledger --action {act_l} requires a JSON object, not null")
+                prov_sum: dict[str, object] = {
+                    "kernel_executed_support_edges": 0,
+                    "external_unverified_support_edges": 0,
+                    "unverified_support_claim_ids": [],
+                }
+                db_target = args.db
+                if args.db and args.db != ":memory:":
+                    db_target = safe_path(args.db)
+                    if not db_target.is_file():
+                        result = {"valid": False, "errors": [f"Database file does not exist: {db_target}"]}
+                        if act_l == "validate-ceg":
+                            result["provenance_summary"] = prov_sum
+                        else:
+                            result["verification_scope"] = "validation_failed"
+                        _emit_json(result)
+                        return 1
+
+                def _decision_preflight_authority(db: ResearchStateDB | None):
+                    return db.extract_authoritative_artifacts() if db is not None else None
+
+                target = ResearchStateDB(db_target, readonly=args.db != ":memory:") if args.db else nullcontext()
+                with target as db:
+                    if act_l == "validate-ceg" and db is not None:
+                        result = db.validate_ceg(incoming, strict_provenance=bool(args.strict_provenance))
+                    elif act_l == "validate-ceg":
+                        from ._stdlib import validate_schema
+                        from .state_db import validate_ceg_semantics
+
+                        errs = list(validate_schema(incoming, "claim-evidence-graph.schema.json"))
+                        try:
+                            sem = validate_ceg_semantics(incoming, strict_provenance=bool(args.strict_provenance))
+                            errs.extend(sem["semantic_errors"])
+                            if isinstance(sem.get("provenance_summary"), dict):
+                                prov_sum = sem["provenance_summary"]
+                        except Exception as exc:
+                            errs.append(str(exc))
+                        result = {"valid": not errs, "errors": errs, "provenance_summary": prov_sum}
+                    elif has_payload:
+                        from ._state_validators import assess_decision_ledger_verification
+
+                        try:
+                            errs, scope = assess_decision_ledger_verification(
+                                incoming, authoritative_artifacts=_decision_preflight_authority(db),
+                            )
+                        except (TypeError, ValueError) as exc:
+                            errs, scope = [str(exc)], "validation_failed"
+                        result = {"valid": not errs, "errors": errs, "verification_scope": scope}
+                    else:
+                        result = thaw(db.validate_decisions())
+                _emit_json(result)
+                return 0 if result["valid"] else 1
             if act_l == "trace-claim":
                 if not args.claim_id:
                     raise ValueError("ledger --action trace-claim requires --claim-id")
-                _emit_json(mcp_m.handle_tool_call("claim_evidence_trace", {"db_path": args.db, "claim_id": args.claim_id}))
+                _emit_json(_mod("mcp_server").handle_tool_call("claim_evidence_trace", {"db_path": args.db, "claim_id": args.claim_id}))
                 return 0
             if act_l == "record-decision":
                 if not args.decision_id or not args.title:
                     raise ValueError("ledger --action record-decision requires --decision-id and --title")
                 st_init = "pruned" if args.status in ("abandoned", "rejected") else args.status
-                with ResearchStateDB(args.db) as db:
-                    if args.artifact_id:
-                        _ensure_registered_artifact(db, args.artifact_id)
+                with _artifact_write() as db:
                     ek = "negative_result" if args.is_negative_result else "decision"
                     act_kind = "negative_result" if args.is_negative_result else "explore"
                     res_d = thaw(
@@ -1075,9 +1171,7 @@ def main(argv: list[str] | None = None) -> int:
             if act_l == "correct-decision":
                 if not args.decision_id or not args.rationale:
                     raise ValueError("ledger --action correct-decision requires --decision-id, --verdict, and --rationale")
-                with ResearchStateDB(args.db) as db:
-                    if args.artifact_id:
-                        _ensure_registered_artifact(db, args.artifact_id)
+                with _artifact_write() as db:
                     res_cd = thaw(db.correct_decision_outcome(args.decision_id, args.verdict, args.rationale, args.artifact_id))
                 _emit_json(res_cd)
                 return 0
@@ -1093,12 +1187,8 @@ def main(argv: list[str] | None = None) -> int:
             if act_l == "trace-decision":
                 if not args.decision_id:
                     raise ValueError("ledger --action trace-decision requires --decision-id")
-                _emit_json(mcp_m.handle_tool_call("decision_trace", {"db_path": args.db, "decision_id": args.decision_id}))
+                _emit_json(_mod("mcp_server").handle_tool_call("decision_trace", {"db_path": args.db, "decision_id": args.decision_id}))
                 return 0
-            with ResearchStateDB(args.db) as db:
-                res_vd = thaw(db.validate_decisions())
-            _emit_json(res_vd)
-            return 0 if res_vd.get("valid") else 1
 
         if cmd == "research":
             from .research import analysis, sources

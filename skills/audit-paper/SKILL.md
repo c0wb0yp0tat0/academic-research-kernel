@@ -1,19 +1,22 @@
 ---
 name: audit-paper
 description: "Audit paper statistics, tables, claims, and ledgers."
-version: 3.1.0
+version: 3.2.0
 author: Junfu Shi (SJF, xngg1021)
 license: LicenseRef-Source-Lineage-1.0
 platforms: [linux, macos, windows]
+tags: [research, paper-audit, statistics, reproducibility, provenance, ceg]
 metadata:
-  hermes:
-    tags: [research, paper-audit, statistics, reproducibility, provenance, ceg]
-    related_skills: [verify-citations, audit-peer-review, cross-review, check-submission]
+  author: "Junfu Shi (SJF, xngg1021)"
+  version: "3.2.0"
+  platforms: "linux, macos, windows"
+  tags: "research, paper-audit, statistics, reproducibility, provenance, ceg"
+  related_skills: "verify-citations, audit-peer-review, cross-review, check-submission"
 ---
 
 # Audit Paper (`audit-paper`)
 
-Check reported statistics, tables, source locators, and reproducibility checklists inside an external or paired paper via `academic-research-kernel` (`3.1.0`), outputting concrete item-level checks and SQLite evidence bindings rather than a blanket verdict on whole-paper truth. Consolidates `paper-research`, `quantitative-paper-audit`, `research-reproducibility`, `research-object-identity`, `claim-evidence-graph`, and `decision-ledger`.
+Check reported statistics, tables, source locators, and reproducibility checklists inside an external or paired paper via `academic-research-kernel` (`3.2.0`), outputting concrete item-level checks and SQLite evidence bindings rather than a blanket verdict on whole-paper truth. Consolidates `paper-research`, `quantitative-paper-audit`, `research-reproducibility`, `research-object-identity`, `claim-evidence-graph`, and `decision-ledger`.
 
 ## When to Use
 
@@ -31,7 +34,7 @@ academic-research-kernel research finish --project ./paper-audit --candidate ./c
 academic-research-kernel research replay --project ./paper-audit
 
 # 2. Structured two-paper comparison & portable skill export
-academic-research-kernel research compare ./left-audit ./right-audit --analysis ./comparison-input.json --output ./comparison.json
+academic-research-kernel research compare ./left-audit ./right-audit --analysis ./comparison-input.json --output ./comparison
 academic-research-kernel research skill --output ./exported-audit-skill
 
 # 3. Table partition conservation, ablation delta shifts, and physical bandwidth bounds
@@ -41,6 +44,8 @@ academic-research-kernel table-forensics --input ./table-spec.json
 academic-research-kernel repro-checklist ./repro-manifest.json
 
 # 5. Claim-Evidence Graph (CEG) & Research Decision Ledger (SQLite STRICT + WAL)
+# Supply a real local evidence receipt containing the cited result.
+academic-research-kernel ledger --db ./state.sqlite3 --action register-artifact --artifact-id exp_receipt --payload-file ./experiment-receipt.json
 academic-research-kernel ledger --db ./state.sqlite3 --action add-claim --claim-id c1 --text "Accuracy reaches 92.5% on 400 test cases." --artifact-id exp_receipt --locator "Table 1"
 academic-research-kernel ledger --db ./state.sqlite3 --action export-ceg --output ./ceg.json
 academic-research-kernel ledger --db ./state.sqlite3 --action validate-ceg
@@ -58,6 +63,6 @@ academic-research-kernel ledger --db ./state.sqlite3 --action transition-decisio
 
 ## Supporting References
 
-- `references/contract.md` — Candidate JSON schema and half-ULP decimal rounding rules.
+- `references/contract.md` — Preparation, extraction, comparison, and lineage output contracts.
 - `references/formulas-and-mismatches.md` — Statistical recomputation formulas and 8-type mismatch classification rules.
 - `references/reproducibility-and-ledgers.md` — 14-stage reproducibility adjudication tiers, CEG anchor workflow, and decision-ledger invariants.

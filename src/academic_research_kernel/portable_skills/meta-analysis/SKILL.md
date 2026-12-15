@@ -1,19 +1,22 @@
 ---
 name: meta-analysis
 description: "Pool effect sizes, run subgroup WLS, and map literature."
-version: 3.1.0
+version: 3.2.0
 author: Junfu Shi (SJF, xngg1021)
 license: LicenseRef-Source-Lineage-1.0
 platforms: [linux, macos, windows]
+tags: [research, meta-analysis, prisma, bibliography, literature-review]
 metadata:
-  hermes:
-    tags: [research, meta-analysis, prisma, bibliography, literature-review]
-    related_skills: [audit-paper, verify-citations, cross-review]
+  author: "Junfu Shi (SJF, xngg1021)"
+  version: "3.2.0"
+  platforms: "linux, macos, windows"
+  tags: "research, meta-analysis, prisma, bibliography, literature-review"
+  related_skills: "audit-paper, verify-citations, cross-review"
 ---
 
 # Meta-Analysis & Literature Synthesis (`meta-analysis`)
 
-Deterministic effect-size pooling, subgroup $Q_{\text{between}}$ decomposition, weighted least squares (`WLS`) meta-regression, publication-bias diagnostics, citation graph analysis, and literature synthesis workflows via `academic-research-kernel` (`3.1.0`). Consolidates `systematic-review-meta-analysis` and `literature-analysis`.
+Deterministic effect-size pooling, subgroup $Q_{\text{between}}$ decomposition, weighted least squares (`WLS`) meta-regression, publication-bias diagnostics, citation graph analysis, and literature synthesis workflows via `academic-research-kernel` (`3.2.0`). Consolidates `systematic-review-meta-analysis` and `literature-analysis`.
 
 ## When to Use
 
