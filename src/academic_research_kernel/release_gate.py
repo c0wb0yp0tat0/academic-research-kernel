@@ -979,13 +979,15 @@ def _scrubbed_env() -> dict[str, str]:
 
 def run_command_smoke(cmd_prefix: list[str], expected_version: str) -> dict[str, object]:
     require(bool(cmd_prefix), "smoke command prefix cannot be empty")
-    env = _scrubbed_env()
+    # Each uncached uvx invocation provisions a fresh environment before starting the CLI.
+    cold_uvx = Path(cmd_prefix[0]).name.lower() in {"uvx", "uvx.exe"} and "--no-cache" in cmd_prefix
     with tempfile.TemporaryDirectory() as td:
         cwd = Path(td)
-        v_out = subprocess.check_output([*cmd_prefix, "--version"], cwd=cwd, env=env, text=True, encoding="utf-8").strip()
+        opts = dict(cwd=cwd, env=_scrubbed_env(), text=True, encoding="utf-8", timeout=180.0 if cold_uvx else 30.0)
+        v_out = subprocess.check_output([*cmd_prefix, "--version"], **opts).strip()
         require(expected_version in v_out, f"--version output {v_out!r} did not match {expected_version!r}")
 
-        doc_out = subprocess.check_output([*cmd_prefix, "doctor", "--json"], cwd=cwd, env=env, text=True, encoding="utf-8")
+        doc_out = subprocess.check_output([*cmd_prefix, "doctor", "--json"], **opts)
         doc = json.loads(doc_out)
         require(doc.get("status") == "ok" and doc.get("version") == expected_version, f"doctor failed: {doc}")
         require(doc.get("schema_resources", {}).get("count") == 26, "doctor schema count != 26")
@@ -993,10 +995,7 @@ def run_command_smoke(cmd_prefix: list[str], expected_version: str) -> dict[str,
         skill_dir = cwd / "exported-skill"
         sk_out = subprocess.check_output(
             [*cmd_prefix, "research", "skill", "--output", str(skill_dir)],
-            cwd=cwd,
-            env=env,
-            text=True,
-            encoding="utf-8",
+            **opts,
         )
         sk = json.loads(sk_out)
         require((skill_dir / "SKILL.md").is_file() and sk.get("version") == expected_version, "skill export smoke failed")
@@ -1011,13 +1010,9 @@ def run_command_smoke(cmd_prefix: list[str], expected_version: str) -> dict[str,
         mcp_proc = subprocess.run(
             [*cmd_prefix, "mcp"],
             input=rpc_reqs,
-            cwd=cwd,
-            env=env,
-            text=True,
-            encoding="utf-8",
             capture_output=True,
-            timeout=30,
             check=True,
+            **opts,
         )
         lines = [json.loads(ln) for ln in mcp_proc.stdout.splitlines() if ln.strip()]
         require(len(lines) == 3, f"expected 3 JSON-RPC responses, got {len(lines)}")

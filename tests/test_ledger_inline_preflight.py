@@ -79,6 +79,34 @@ def test_orphan_flags_are_rejected_before_open(ledger, action, flags):
     _assert_unchanged(ledger, [*action, *flags], no_open=True)
 
 
+@pytest.mark.parametrize("args", [
+    [*CLAIM, "--locator", ""], [*CLAIM, "--stance", "supports"], [*CLAIM, "--stance", "contradicts"],
+    [*RECORD, "--locator", ""], [*CORRECT, "--is-negative-result"], [*PRUNE, "--title", ""],
+    ["register-artifact", *INLINE, "--claim-type", "empirical_finding"],
+    ["link-claims", "--claim-id", "existing", "--target-claim-id", "other", "--strict-provenance"],
+    ["trace-claim", "--claim-id", "existing", "--relation", "depends_on"],
+    ["trace-decision", "--decision-id", "prior", "--basis-decision-id", "neg"],
+    ["export-ceg", "--target-claim-id", ""], ["export-decisions", "--reason", ""],
+    ["import-ceg", "--payload-json", "{}", "--output", ""],
+    ["import-decisions", "--payload-json", "{}", "--superseded-by", "prior"],
+    ["validate-ceg", "--text", ""], ["validate-decisions", "--strict-provenance"],
+])
+def test_explicit_unused_options_never_open_sqlite(ledger, args):
+    for path in (ledger, ledger.with_name("absent.sqlite")):
+        _assert_unchanged(path, args, no_open=True)
+
+
+def test_claim_and_relation_defaults_apply_only_to_their_actions(ledger):
+    assert _run(ledger, [*CLAIM, *INLINE]) == 0
+    _assert_unchanged(ledger, [*CLAIM, *INLINE, "--locator", "", "--stance", "supports"], expected=0)
+    assert _run(ledger, ["link-claims", "--claim-id", "c", "--target-claim-id", "existing"]) == 0
+    with ResearchStateDB(ledger, readonly=True) as db:
+        conn = db._get_conn()
+        assert tuple(conn.execute("SELECT stance, locator FROM claim_evidence").fetchone()) == ("supports", "")
+        assert conn.execute("SELECT relation FROM claim_edges").fetchone()[0] == "depends_on"
+        assert next(c for c in db.export_ceg_dict()["claims"] if c["id"] == "c")["claim_type"] == "empirical_finding"
+
+
 @pytest.mark.parametrize("action", [
     ["export-ceg"], ["export-decisions"], ["trace-claim", "--claim-id", "existing"],
     ["trace-decision", "--decision-id", "prior"], ["link-claims", "--claim-id", "existing", "--target-claim-id", "other"],

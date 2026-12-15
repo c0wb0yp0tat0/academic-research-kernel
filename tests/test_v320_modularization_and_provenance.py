@@ -1593,6 +1593,33 @@ def test_lineage_dual_digests_placeholder_isolation_and_rich_ceg_ledger_roundtri
         assert re_dl == rich_dl
 
 
+def _build_test_distributions(dist_dir: Path) -> None:
+    import shutil
+    import subprocess
+    import sys
+    from importlib.util import find_spec
+
+    if find_spec("build") is not None:
+        if find_spec("hatchling") is None:
+            raise RuntimeError("Install hatchling from requirements-qa.txt to build test distributions")
+        cmd = [sys.executable, "-m", "build", "--sdist", "--wheel", "--no-isolation",
+               "--outdir", str(dist_dir), str(REPO_ROOT)]
+    elif uv_bin := shutil.which("uv"):
+        cmd = [uv_bin, "build", "--no-create-gitignore", "--directory", str(REPO_ROOT),
+               "--out-dir", str(dist_dir)]
+    else:
+        raise RuntimeError("Install requirements-qa.txt or uv to build test distributions")
+    subprocess.run(cmd, check=True)
+
+
+def test_build_test_distributions_without_uv(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr("shutil.which", lambda *args, **kwargs: None)
+    monkeypatch.setenv("PATH", "")
+    _build_test_distributions(tmp_path)
+    assert len(list(tmp_path.glob("*.whl"))) == len(list(tmp_path.glob("*.tar.gz"))) == 1
+    assert not (tmp_path / ".gitignore").exists()
+
+
 def test_hygiene_git_index_fail_closed_single_pass_archive_and_stream_interrupt_lifecycle(tmp_path) -> None:
     import subprocess
     import threading
@@ -1627,7 +1654,7 @@ def test_hygiene_git_index_fail_closed_single_pass_archive_and_stream_interrupt_
     # SEC-4: inspect_artifact must reuse scanned archive bytes (or redact all secondary decode errors) without leaking raw member names
     dist_tmp = tmp_path / "dist_sec4"
     dist_tmp.mkdir()
-    subprocess.run(["uv", "build", "--directory", str(REPO_ROOT), "--out-dir", str(dist_tmp)], check=True, capture_output=True)
+    _build_test_distributions(dist_tmp)
     whl_path = next(dist_tmp.glob("*.whl"))
     sdist_path = next(dist_tmp.glob("*.tar.gz"))
 
@@ -2165,7 +2192,6 @@ def test_full_schema_attribute_conservation_and_idempotent_collisions_ceg_and_le
 def test_release_gate_immutable_single_read_and_redacted_io_boundary(tmp_path) -> None:
     import hashlib
     from pathlib import Path
-    import subprocess
     import tarfile
     from unittest.mock import patch
     import zipfile
@@ -2174,11 +2200,7 @@ def test_release_gate_immutable_single_read_and_redacted_io_boundary(tmp_path) -
 
     dist_tmp = tmp_path / "dist_sec8"
     dist_tmp.mkdir()
-    subprocess.run(
-        ["uv", "build", "--no-create-gitignore", "--directory", str(REPO_ROOT), "--out-dir", str(dist_tmp)],
-        check=True,
-        capture_output=True,
-    )
+    _build_test_distributions(dist_tmp)
     whl_path = next(dist_tmp.glob("*.whl"))
     sdist_path = next(dist_tmp.glob("*.tar.gz"))
 

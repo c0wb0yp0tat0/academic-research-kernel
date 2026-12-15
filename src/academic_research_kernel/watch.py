@@ -9,13 +9,14 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import re
 from typing import Any, Iterable, Optional, Sequence
 from urllib.parse import quote
 from urllib.request import Request
 
 from ._stdlib import freeze, normalize_doi, safe_path
 from .research.sources import controlled_urlopen
-from .state_db import ResearchStateDB, _key_text, _watch_key, canonical_literature_watch_key
+from .state_db import ResearchStateDB, _key_text, _validated_doi, _watch_key, canonical_literature_watch_key
 
 OPENALEX_BASE = "https://api.openalex.org"
 CROSSREF_BASE = "https://api.crossref.org/v1"
@@ -39,15 +40,27 @@ def validate_retraction_dois(dois: Iterable[str]) -> list[str]:
     return [_watch_key("retraction", raw) for raw in dois]
 
 
+def _watch_text(value: Any, field: str) -> str:
+    if not isinstance(value, str) or re.search(r"[\x00\ud800-\udfff]", value):
+        raise ValueError(f"{field} must be a string without NUL or surrogate code points")
+    return value
+
+
 def load_watchlist(path: str | Path) -> dict[str, list[str]]:
     p = safe_path(path)
     data = json.loads(p.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("Watchlist must be a JSON object")
-    dois = validate_retraction_dois(data.get("dois", []))
-    topics = [str(t).strip() for t in (data.get("topics") or []) if str(t).strip()]
-    authors = [str(a).strip() for a in (data.get("authors") or []) if str(a).strip()]
-    return {"dois": dois, "topics": topics, "authors": authors}
+    result = {}
+    for field in ("dois", "topics", "authors"):
+        items = data.get(field, [])
+        if not isinstance(items, list):
+            raise ValueError(f"Watchlist {field} must be a JSON array")
+        if field == "dois":
+            result[field] = validate_retraction_dois(items)
+        else:
+            result[field] = [text for item in items if (text := _watch_text(item, field).strip())]
+    return result
 
 
 def _fetch_json(url: str, timeout: float = 15.0, max_bytes: int = 8 * 1024 * 1024) -> dict[str, Any]:
@@ -226,10 +239,16 @@ def filter_new_literature(
     for work in works:
         if not isinstance(work, dict):
             continue
-        # Check the selected raw identifier before stripping, preserving title fallback compaction.
-        if not normalize_doi(_key_text(work.get("doi") or "", "doi")):
-            _key_text(work.get("id") or "", "id")
-        key = canonical_literature_watch_key(work)
+        # Only an absent or blank DOI permits fallback to the legacy ID/title key.
+        raw_doi = work.get("doi")
+        if raw_doi is not None and _key_text(raw_doi, "doi").strip():
+            key = _validated_doi(raw_doi)
+        else:
+            if work.get("id") is not None:
+                _key_text(work["id"], "id")
+            if work.get("title") is not None:
+                _watch_text(work["title"], "title")
+            key = canonical_literature_watch_key(work)
         if key:
             batch.append((_watch_key("literature", key), work))
     owns_db = db is None

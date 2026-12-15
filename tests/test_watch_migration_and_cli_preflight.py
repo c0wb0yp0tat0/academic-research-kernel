@@ -88,6 +88,31 @@ def test_alias_conflict_is_independent_of_order(second):
                 db.import_legacy_watch_json("retraction", dict(order))
 
 
+@pytest.mark.parametrize("watchlist,legacy", [
+    ({"dois": [DOI, "not a doi"]}, {"seen_ids": ["id:W0001"]}),
+    (None, {"seen_ids": ["id:W0001"]}),  # Missing watchlist.
+    ({"dois": [DOI]}, {"seen_ids": ["id:W0001", 7]}),
+    ({"dois": [DOI]}, {"other": []}),
+    ({"dois": [DOI]}, None),  # Missing migration file.
+])
+def test_literature_watch_validates_both_files_before_open(tmp_path, monkeypatch, watchlist, legacy):
+    wl, src = tmp_path / "watch.json", tmp_path / "legacy.json"
+    for path, data in ((wl, watchlist), (src, legacy)):
+        if data is not None:
+            path.write_text(json.dumps(data), encoding="utf-8")
+    existing = tmp_path / "existing.sqlite"
+    with ResearchStateDB(existing) as db:
+        db.import_legacy_watch_json("literature", ["original"])
+    before = existing.read_bytes()
+    monkeypatch.setattr("sqlite3.connect", lambda *a, **kw: pytest.fail("premature SQLite connection"))
+    missing = tmp_path / "missing.sqlite"
+    for path in (missing, existing):
+        assert cli.main(["literature-watch", "--state-db", str(path), "--import-legacy-json", str(src),
+                         "--watchlist", str(wl)]) == 1
+    assert not missing.exists()
+    assert existing.read_bytes() == before
+
+
 def test_cli_alias_conflict_does_not_persist_either_version(tmp_path):
     path = tmp_path / "watch.sqlite"
     src = tmp_path / "legacy.json"

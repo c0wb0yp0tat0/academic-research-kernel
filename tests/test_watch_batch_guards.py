@@ -59,6 +59,48 @@ def test_literature_batch_preflights_selected_keys_before_reduction(tail):
         assert watch.filter_new_literature([{"id": "  "}, work, title, {"title": "a study"}], db=db) == [work, title]
 
 
+@pytest.mark.parametrize("tail", [
+    {"doi": "not a doi"}, {"doi": "doi:"}, {"doi": "doi:doi:10.1234/a", "id": "fallback"},
+    {"doi": "https://doi.org/doi:10.1234/a"}, {"doi": False}, {"doi": "\t"}, {"doi": DOI + "\ud800"},
+    {"doi": None, "id": 0}, {"doi": " ", "id": "fallback", "title": "bad\0title"},
+    {"doi": "", "id": "fallback", "title": "bad\udfff"},
+])
+def test_literature_invalid_tail_precedes_sqlite(tmp_path, monkeypatch, tail):
+    path = tmp_path / "literature.sqlite"
+    first = {"doi": "10.1234/good"}
+    batch = [first, tail]
+    with ResearchStateDB() as db:
+        before = _state(db)
+        with pytest.raises(ValueError):
+            watch.filter_new_literature(batch, db=db)
+        assert _state(db) == before
+        assert watch.filter_new_literature([first], db=db) == [first]
+    monkeypatch.setattr(sqlite3, "connect", lambda *a, **kw: pytest.fail("premature SQLite open"))
+    with pytest.raises(ValueError):
+        watch.run_literature_watch({}, db_path=path, fixture_works=batch)
+    assert not path.exists()
+
+
+def test_literature_aliases_and_missing_doi_fallback_share_legacy_keys():
+    works = [{"doi": "https://doi.org/10.2345/A"}, {"doi": "  ", "id": "W1"}, {"doi": None, "title": "A\nStudy"}]
+    with ResearchStateDB() as db:
+        assert watch.filter_new_literature([*works, {"doi": "10.2345/a"}], db=db) == works
+        result = db.import_legacy_watch_json("literature", ["doi:10.2345/a", "id:w1", "title:a study"])
+        assert result["unchanged_count"] == 3
+
+
+@pytest.mark.parametrize("field", ["dois", "topics", "authors"])
+def test_watchlist_requires_arrays_of_text(tmp_path, field):
+    path = tmp_path / "watch.json"
+    for bad in ({DOI: True}, DOI, None, [DOI, 0], ["bad\0text"], ["bad\udfff"]):
+        path.write_text(json.dumps({field: bad}), encoding="utf-8")
+        with pytest.raises(ValueError):
+            watch.load_watchlist(path)
+    data = {"dois": ["doi:10.1234/A"], "topics": ["  ", " Topic "], "authors": [" Name "]}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert watch.load_watchlist(path) == {"dois": [DOI], "topics": ["Topic"], "authors": ["Name"]}
+
+
 @pytest.mark.parametrize("graph", [True, False])
 def test_portable_work_id_rejected_even_with_matching_digest(graph):
     with ResearchStateDB() as src, ResearchStateDB() as db:

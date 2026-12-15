@@ -1499,8 +1499,11 @@ class ResearchStateDB(_StateCegDecisionMixin):
 
     def import_legacy_watch_json(self, watcher: str, legacy_payload: Any) -> dict[str, Any]:
         """One-time migration helper importing v2.4.x JSON watch state into SQLite STRICT tables."""
+        return self._apply_legacy_watch(*self._prepare_legacy_watch(watcher, legacy_payload))
+
+    @staticmethod
+    def _prepare_legacy_watch(watcher: str, legacy_payload: Any) -> tuple[str, dict[str, _LegacyWatchSpec], int]:
         w = _watch_name(watcher)
-        # Reduce the entire batch before touching SQLite: rollback cannot undo total_changes.
         by_norm: dict[str, _LegacyWatchSpec] = {}
         unchanged = 0
         if w == "retraction":
@@ -1514,12 +1517,12 @@ class ResearchStateDB(_StateCegDecisionMixin):
                     continue
                 norm_doi = _watch_key(w, key)
                 spec = _legacy_retraction_spec(key, entry)
-                if norm_doi in by_norm:
-                    if by_norm[norm_doi] != spec:
-                        raise ValueError(f"Conflicting legacy retraction snapshots for {norm_doi!r}")
-                    unchanged += 1
-                else:
+                if norm_doi not in by_norm:
                     by_norm[norm_doi] = spec
+                elif by_norm[norm_doi] != spec:
+                    raise ValueError(f"Conflicting legacy retraction snapshots for {norm_doi!r}")
+                else:
+                    unchanged += 1
         else:
             seen_list = legacy_payload
             if isinstance(legacy_payload, Mapping):
@@ -1532,13 +1535,13 @@ class ResearchStateDB(_StateCegDecisionMixin):
                 raise ValueError("Legacy literature seen list must be an array")
             for raw_id in seen_list:
                 sid = canonical_literature_watch_key(_key_text(raw_id, "raw_id"))
-                if not sid:
-                    continue
                 if sid in by_norm:
                     unchanged += 1
-                else:
+                elif sid:
                     by_norm[_watch_key(w, sid)] = (False, "not_retracted", 0, ("legacy_import",), 0)
+        return w, by_norm, unchanged
 
+    def _apply_legacy_watch(self, w: str, by_norm: dict[str, _LegacyWatchSpec], unchanged: int) -> dict[str, Any]:
         # Compare the state after observation and acknowledgement, not just the input.
         pending = []
         with self._read_snapshot() as conn:
