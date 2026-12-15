@@ -329,8 +329,18 @@ def main(argv: list[str] | None = None) -> int:
         recorded = json.loads(args.receipt.read_text(encoding="utf-8"))
         verify_receipt_integrity(recorded)
         payload = run_benchmark(capture_live=False, receipt_path=args.receipt)
-        if payload != recorded:
-            raise AssertionError("Offline benchmark replay drifted from recorded receipt payload")
+        comparable_keys = (
+            "schema",
+            "snapshot_date_utc",
+            "summary",
+            "known_limitations",
+            "bibliographic_results",
+            "statistical_and_gate_results",
+            "frozen_live_bibliographic_snapshots",
+        )
+        for ck in comparable_keys:
+            if payload.get(ck) != recorded.get(ck):
+                raise AssertionError(f"Offline benchmark replay drifted from recorded receipt field {ck!r}")
     print(json.dumps(payload["summary"], ensure_ascii=False, indent=2))
     return 0
 

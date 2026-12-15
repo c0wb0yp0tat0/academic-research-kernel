@@ -1,0 +1,1519 @@
+{
+  "schema": "ark-peer-review-forensics-receipt/2.2",
+  "kernel_version": "3.2.0",
+  "snapshot_date_utc": "2026-12-11",
+  "upstream_source": {
+    "repository": "https://github.com/papercopilot/paperlists",
+    "frozen_main_commit": "50246193d6c542a110ea0e681d51fc5823277f7c",
+    "frozen_staging_statistics_commit": "df0e4f2ffd81a8c4df478628ddbf9af2152c8d26",
+    "reproduction_script": "python tools/benchmarks/run_peer_review_and_incidence_benchmarks.py --mirror-dir <dir>"
+  },
+  "methodological_notes": [
+    "All counts, histograms, quantiles, and word-count medians are deterministically computed over SHA-256-verified frozen snapshots from papercopilot/paperlists across four AI conference series and seven yearly snapshots (ICLR 2026/2027, ICML 2026, NeurIPS 2025/2026, COLM 2025/2026).",
+    "In iclr/iclr2026.json (22,748 raw records at commit 50246193d6), primary main-track filtering isolates the exact 19,814 main-track submissions on the 2-10 even scale while preserving 2,934 workshop_* records in mirror_cohort_breakdown.",
+    "In nips/nips2026.json (9,390 raw records at staging commit df0e4f2ffd, 50,132,502 bytes), primary cross-venue comparison covers the 7,898 main-track accepted papers (7,897 scored across 24,709 reviews on 1-6; 1 unscored poster 1VKGfiEOgk), while Evaluations & Datasets (971 accepted; 970 scored across 3,022 reviews on 1-6; 1 unscored poster cbbBD5fxYU), Position (137 accepted across 518 reviews on Position's 1-5 agreement scale), and 384 opted-in public rejections/desk-rejections are audited separately in neurips_2026_full_cohort_audit without cross-scale averaging.",
+    "Across NeurIPS 2025 -> 2026 accepted main-track cohorts (both using the 1-6 integer rating scale while mean reviews per paper shifted from 4.04 to 3.13), raw unanimous identical-score share rose from 14.01% to 22.43%, while the empirical-marginal i.i.d. baseline rose from 8.97% to 17.30%, leaving excess unanimity nearly invariant (+5.04 pp vs +5.13 pp) alongside median review length rising from 389 to 494 words. This is an observational cross-year comparison rather than a controlled causal experiment.",
+    "PaperCopilot JSON mirrors leave wc_reply_reviewers/wc_reply_authors at zero while replies_avg aggregates forum notes differently across venues; cross-venue zero-discussion rates are omitted from cross-venue headline tables."
+  ],
+  "totals": {
+    "conference_series_count": 4,
+    "venue_count": 7,
+    "full_mirror_raw_records": 88727,
+    "full_mirror_unique_submissions": 88727,
+    "total_raw_records": 83364,
+    "total_unique_submissions": 83364,
+    "total_scored_papers": 81018,
+    "total_positive_reviews": 276114
+  },
+  "venues": [
+    {
+      "venue_id": "ICLR.cc/2026/Conference",
+      "scope": "main_track_all_public_submissions_snapshot",
+      "cohort_filter": {
+        "tracks": [
+          "main"
+        ],
+        "statuses": "all_present_in_mirror"
+      },
+      "rating_scale": "2-10 even integers (2, 4, 6, 8, 10); non-positive rating=0 entries isolated in non_positive_rating_anomalies; 2,934 workshop_* records preserved in mirror_cohort_breakdown",
+      "declared_valid_ratings": [
+        2,
+        4,
+        6,
+        8,
+        10
+      ],
+      "upstream_repository": "https://github.com/papercopilot/paperlists",
+      "upstream_commit": "50246193d6c542a110ea0e681d51fc5823277f7c",
+      "upstream_path": "iclr/iclr2026.json",
+      "upstream_frozen_url": "https://github.com/papercopilot/paperlists/blob/50246193d6c542a110ea0e681d51fc5823277f7c/iclr/iclr2026.json",
+      "mirror_bytes": 109546539,
+      "mirror_sha256": "3f5dd3a3b6279b8807cc2390974f2073fbb42cce7c52c8aa4a937c661a602165",
+      "reproduction_command": "python tools/benchmarks/run_peer_review_and_incidence_benchmarks.py --mirror-dir <dir>",
+      "full_mirror_raw_record_count": 22748,
+      "full_mirror_unique_submission_count": 22748,
+      "excluded_from_primary_scope_count": 2934,
+      "mirror_cohort_breakdown": {
+        "by_track_and_status": [
+          {
+            "track": "main",
+            "status": "Desk Reject",
+            "records": 908
+          },
+          {
+            "track": "main",
+            "status": "Oral",
+            "records": 224
+          },
+          {
+            "track": "main",
+            "status": "Poster",
+            "records": 5127
+          },
+          {
+            "track": "main",
+            "status": "Reject",
+            "records": 8345
+          },
+          {
+            "track": "main",
+            "status": "Withdraw",
+            "records": 5210
+          },
+          {
+            "track": "workshop_afa",
+            "status": "ICLR 2026 Workshop Advances in Financial AI",
+            "records": 81
+          },
+          {
+            "track": "workshop_afaa",
+            "status": "AFAA 2026 Oral",
+            "records": 6
+          },
+          {
+            "track": "workshop_afaa",
+            "status": "AFAA 2026 Poster",
+            "records": 29
+          },
+          {
+            "track": "workshop_afaa",
+            "status": "Submitted to AFAA 2026",
+            "records": 16
+          },
+          {
+            "track": "workshop_ai4mat",
+            "status": "AI4Mat-ICLR-2026 Poster",
+            "records": 46
+          },
+          {
+            "track": "workshop_ai4mat",
+            "status": "AI4Mat-ICLR-2026 Spotlight",
+            "records": 10
+          },
+          {
+            "track": "workshop_ai4peace",
+            "status": "AI4Peace",
+            "records": 16
+          },
+          {
+            "track": "workshop_ai_and_pde",
+            "status": "AI&PDE Oral",
+            "records": 8
+          },
+          {
+            "track": "workshop_ai_and_pde",
+            "status": "AI&PDE Poster",
+            "records": 103
+          },
+          {
+            "track": "workshop_aims",
+            "status": "ICLR 2026 Workshop AIMS",
+            "records": 70
+          },
+          {
+            "track": "workshop_aims",
+            "status": "ICLR 2026 Workshop AIMS Oral",
+            "records": 6
+          },
+          {
+            "track": "workshop_aiwild",
+            "status": "ICLR 2026 AIWILD",
+            "records": 150
+          },
+          {
+            "track": "workshop_cao",
+            "status": "CAO Oral",
+            "records": 6
+          },
+          {
+            "track": "workshop_cao",
+            "status": "CAO Poster",
+            "records": 68
+          },
+          {
+            "track": "workshop_data_fm",
+            "status": "ICLR 2026 Workshop DATA-FM",
+            "records": 118
+          },
+          {
+            "track": "workshop_data_fm",
+            "status": "ICLR 2026 Workshop DATA-FM Oral",
+            "records": 6
+          },
+          {
+            "track": "workshop_delta",
+            "status": "ICLR 2026 DeLTa Workshop Oral",
+            "records": 6
+          },
+          {
+            "track": "workshop_delta",
+            "status": "ICLR 2026 DeLTa Workshop Poster",
+            "records": 127
+          },
+          {
+            "track": "workshop_es_reasoning",
+            "status": "ES-Reasoning @ ICLR 2026",
+            "records": 43
+          },
+          {
+            "track": "workshop_es_reasoning",
+            "status": "ES-Reasoning @ ICLR 2026 BestPaper",
+            "records": 2
+          },
+          {
+            "track": "workshop_es_reasoning",
+            "status": "ES-Reasoning @ ICLR 2026 Oral",
+            "records": 3
+          },
+          {
+            "track": "workshop_fm4science",
+            "status": "ICLR 2026 Workshop FM4Science Poster",
+            "records": 78
+          },
+          {
+            "track": "workshop_gem",
+            "status": "GEM 2026",
+            "records": 76
+          },
+          {
+            "track": "workshop_gen2",
+            "status": "Gen² 2026 OralTop10",
+            "records": 3
+          },
+          {
+            "track": "workshop_gen2",
+            "status": "Gen² 2026 Poster",
+            "records": 49
+          },
+          {
+            "track": "workshop_gen2",
+            "status": "Gen² 2026 PosterTop10",
+            "records": 5
+          },
+          {
+            "track": "workshop_gram",
+            "status": "ICLR 2026 Workshop GRaM Poster",
+            "records": 83
+          },
+          {
+            "track": "workshop_hcair",
+            "status": "HCAIR 2026",
+            "records": 46
+          },
+          {
+            "track": "workshop_icbinb",
+            "status": "ICLR 2026 Workshop ICBINB",
+            "records": 56
+          },
+          {
+            "track": "workshop_lit",
+            "status": "LIT Workshop @ ICLR 2026",
+            "records": 78
+          },
+          {
+            "track": "workshop_lla",
+            "status": "LLA 2026 Poster",
+            "records": 99
+          },
+          {
+            "track": "workshop_lla",
+            "status": "LLA 2026 top5Oral",
+            "records": 4
+          },
+          {
+            "track": "workshop_llm_reasoning",
+            "status": "ICLR 2026 Workshop LLM Reasoning",
+            "records": 151
+          },
+          {
+            "track": "workshop_llm_reasoning",
+            "status": "ICLR 2026 Workshop LLM Reasoning BestPaper",
+            "records": 1
+          },
+          {
+            "track": "workshop_llm_reasoning",
+            "status": "ICLR 2026 Workshop LLM Reasoning Oral",
+            "records": 7
+          },
+          {
+            "track": "workshop_llm_reasoning",
+            "status": "ICLR 2026 Workshop LLM Reasoning Withdrawn Submission",
+            "records": 6
+          },
+          {
+            "track": "workshop_lmrl",
+            "status": "ICLR 2026 Workshop LMRL Poster",
+            "records": 65
+          },
+          {
+            "track": "workshop_lmrl",
+            "status": "ICLR 2026 Workshop LMRL Submission",
+            "records": 1
+          },
+          {
+            "track": "workshop_lmrl",
+            "status": "Submitted to ICLR 2026 Workshop LMRL",
+            "records": 19
+          },
+          {
+            "track": "workshop_malgai",
+            "status": "MALGAI",
+            "records": 56
+          },
+          {
+            "track": "workshop_memagent",
+            "status": "ICLR 2026 Workshop MemAgents",
+            "records": 47
+          },
+          {
+            "track": "workshop_memagent",
+            "status": "ICLR 2026 Workshop MemAgents Oral",
+            "records": 15
+          },
+          {
+            "track": "workshop_memagent",
+            "status": "ICLR 2026 Workshop MemAgents Poster",
+            "records": 6
+          },
+          {
+            "track": "workshop_memagent",
+            "status": "ICLR 2026 Workshop MemAgents withcondition",
+            "records": 2
+          },
+          {
+            "track": "workshop_ml4rs_main_track",
+            "status": "ML4RS @ ICLR 2026 (Main)",
+            "records": 34
+          },
+          {
+            "track": "workshop_ml4rs_main_track",
+            "status": "ML4RS @ ICLR 2026 (Main) Oral",
+            "records": 8
+          },
+          {
+            "track": "workshop_ml4rs_tiny_track",
+            "status": "ML4RS @ ICLR 2026 (Tiny)",
+            "records": 6
+          },
+          {
+            "track": "workshop_ml4rs_tutorial_track",
+            "status": "ML4RS @ ICLR 2026 (Tutorial)",
+            "records": 3
+          },
+          {
+            "track": "workshop_ml4rs_tutorial_track",
+            "status": "ML4RS @ ICLR 2026 (Tutorial) Oral",
+            "records": 3
+          },
+          {
+            "track": "workshop_mm_intelligence",
+            "status": "ICLR 2026 Workshop MM Intelligence Poster",
+            "records": 60
+          },
+          {
+            "track": "workshop_nfam",
+            "status": "NFAM 2026 Oral",
+            "records": 7
+          },
+          {
+            "track": "workshop_nfam",
+            "status": "NFAM 2026 Poster",
+            "records": 35
+          },
+          {
+            "track": "workshop_p_agi",
+            "status": "P-AGI",
+            "records": 31
+          },
+          {
+            "track": "workshop_p_agi",
+            "status": "Submitted to P-AGI",
+            "records": 12
+          },
+          {
+            "track": "workshop_re_align_challenge",
+            "status": "ICLR 2026 Re4-Align Challenge",
+            "records": 5
+          },
+          {
+            "track": "workshop_realm_gen",
+            "status": "ReALM-GEN 2026 - ICLR 2026 Workshop",
+            "records": 84
+          },
+          {
+            "track": "workshop_reliable_autonomy",
+            "status": "Agentic AI in the Wild: From Hallucinations to Reliable Autonomy Poster",
+            "records": 65
+          },
+          {
+            "track": "workshop_rsi",
+            "status": "ICLR 2026 Workshop RSI Oral",
+            "records": 4
+          },
+          {
+            "track": "workshop_rsi",
+            "status": "ICLR 2026 Workshop RSI Poster",
+            "records": 75
+          },
+          {
+            "track": "workshop_rsi",
+            "status": "ICLR 2026 Workshop RSI ShortPaper",
+            "records": 10
+          },
+          {
+            "track": "workshop_rsi",
+            "status": "ICLR 2026 Workshop RSI Spotlight",
+            "records": 21
+          },
+          {
+            "track": "workshop_sci4dl",
+            "status": "Sci4DL 2026",
+            "records": 88
+          },
+          {
+            "track": "workshop_sci4dl",
+            "status": "Submitted to Sci4DL 2026",
+            "records": 23
+          },
+          {
+            "track": "workshop_spot",
+            "status": "SPOT",
+            "records": 64
+          },
+          {
+            "track": "workshop_trustworthy_ai",
+            "status": "ICLR 2026 Trustworthy AI",
+            "records": 144
+          },
+          {
+            "track": "workshop_tsalm",
+            "status": "ICLR 2026 TSALM Workshop Poster",
+            "records": 72
+          },
+          {
+            "track": "workshop_ttu_main_track",
+            "status": "TTU at ICLR 2026 (Main)",
+            "records": 42
+          },
+          {
+            "track": "workshop_ttu_main_track",
+            "status": "TTU at ICLR 2026 (Main) Oral",
+            "records": 6
+          },
+          {
+            "track": "workshop_ucrl",
+            "status": "UCRL@ICLR2026 Oral",
+            "records": 5
+          },
+          {
+            "track": "workshop_ucrl",
+            "status": "UCRL@ICLR2026 Poster",
+            "records": 21
+          },
+          {
+            "track": "workshop_verifai_2",
+            "status": "ICLR 2026 Workshop VerifAI-2",
+            "records": 39
+          },
+          {
+            "track": "workshop_world_models",
+            "status": "ICLR 2026 Workshop World Models",
+            "records": 94
+          }
+        ],
+        "ratings_above_or_outside_main_scale_in_excluded_tracks": {
+          "rating_count": 365,
+          "paper_count": 237,
+          "by_track": {
+            "workshop_afaa": 59,
+            "workshop_fm4science": 108,
+            "workshop_gram": 99,
+            "workshop_lmrl": 99
+          }
+        }
+      },
+      "raw_record_count": 19814,
+      "duplicate_records_skipped": 0,
+      "paper_count": 19814,
+      "scored_paper_count": 19454,
+      "unscored_paper_count": 360,
+      "unscored_forum_ids_sample": [
+        "0FbhKezdBK",
+        "0LKnVeXBGK",
+        "0S8jzilEAL",
+        "0UMXSQOmDY",
+        "0XQSa9CjR7",
+        "0aTSKdkC2s",
+        "0xhv8mOHck",
+        "0ySZmVPoyg",
+        "0z0IeZ5drh",
+        "106xEOnwGi"
+      ],
+      "multi_reviewer_paper_count": 19412,
+      "total_reviews": 74540,
+      "mean_reviews_per_scored_paper": 3.8316,
+      "modal_multi_review_count": 4,
+      "non_positive_rating_anomalies": {
+        "count": 1318,
+        "submissions_affected": 1095
+      },
+      "raw_rating_histogram": {
+        "2": 19865,
+        "4": 29765,
+        "6": 19712,
+        "8": 5010,
+        "10": 188
+      },
+      "overall_paper_mean": 4.2632,
+      "paper_mean_quantiles": {
+        "min": 2.0,
+        "p25": 3.5,
+        "median": 4.0,
+        "p75": 5.0,
+        "p90": 5.5,
+        "max": 8.5
+      },
+      "review_word_count_median": 391.0,
+      "word_count_median_by_confidence": {
+        "1": 252.0,
+        "2": 328.0,
+        "3": 375.0,
+        "4": 409.0,
+        "5": 417.0
+      },
+      "unanimous_identical_rating_count": 1578,
+      "unanimous_identical_rating_share": 0.0813,
+      "iid_marginal_unanimity_baseline": 0.0507,
+      "excess_unanimity_over_iid_pp": 3.06
+    },
+    {
+      "venue_id": "ICLR.cc/2027/Conference",
+      "scope": "post_rebuttal_public_submissions_snapshot",
+      "cohort_filter": {
+        "tracks": [
+          "main"
+        ],
+        "statuses": "all_present_in_mirror"
+      },
+      "rating_scale": "1-4 integers (1, 2, 3, 4)",
+      "declared_valid_ratings": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "upstream_repository": "https://github.com/papercopilot/paperlists",
+      "upstream_commit": "50246193d6c542a110ea0e681d51fc5823277f7c",
+      "upstream_path": "iclr/iclr2027.json",
+      "upstream_frozen_url": "https://github.com/papercopilot/paperlists/blob/50246193d6c542a110ea0e681d51fc5823277f7c/iclr/iclr2027.json",
+      "mirror_bytes": 210737237,
+      "mirror_sha256": "83ce33154c1f1c1ab9fd6ec1c8ded364cc8fbdd12721cafb90017ee0f515ba45",
+      "reproduction_command": "python tools/benchmarks/run_peer_review_and_incidence_benchmarks.py --mirror-dir <dir>",
+      "full_mirror_raw_record_count": 42762,
+      "full_mirror_unique_submission_count": 42762,
+      "excluded_from_primary_scope_count": 0,
+      "mirror_cohort_breakdown": {
+        "by_track_and_status": [
+          {
+            "track": "main",
+            "status": "Active",
+            "records": 33154
+          },
+          {
+            "track": "main",
+            "status": "Desk Reject",
+            "records": 2204
+          },
+          {
+            "track": "main",
+            "status": "Withdraw",
+            "records": 7404
+          }
+        ],
+        "ratings_above_or_outside_main_scale_in_excluded_tracks": {
+          "rating_count": 0,
+          "paper_count": 0,
+          "by_track": {}
+        }
+      },
+      "raw_record_count": 42762,
+      "duplicate_records_skipped": 0,
+      "paper_count": 42762,
+      "scored_paper_count": 40777,
+      "unscored_paper_count": 1985,
+      "unscored_forum_ids_sample": [
+        "00lb0SgVVB",
+        "01Ys8jhpLK",
+        "01ZA00Buql",
+        "06m27xeOot",
+        "07HyQCqbme",
+        "07miyIXX3v",
+        "0Ck4IyUInh",
+        "0DHYQPJq89",
+        "0DzeIunmhn",
+        "0Gaj5ZPNW1"
+      ],
+      "multi_reviewer_paper_count": 40777,
+      "total_reviews": 126407,
+      "mean_reviews_per_scored_paper": 3.1,
+      "modal_multi_review_count": 3,
+      "non_positive_rating_anomalies": {
+        "count": 0,
+        "submissions_affected": 0
+      },
+      "raw_rating_histogram": {
+        "1": 21503,
+        "2": 60004,
+        "3": 40905,
+        "4": 3995
+      },
+      "overall_paper_mean": 2.2156,
+      "paper_mean_quantiles": {
+        "min": 1.0,
+        "p25": 1.6667,
+        "median": 2.25,
+        "p75": 2.6667,
+        "p90": 3.0,
+        "max": 4.0
+      },
+      "review_word_count_median": 429.0,
+      "word_count_median_by_confidence": {
+        "1": 324.5,
+        "2": 406.0,
+        "3": 440.0,
+        "4": 450.0
+      },
+      "unanimous_identical_rating_count": 10571,
+      "unanimous_identical_rating_share": 0.2592,
+      "iid_marginal_unanimity_baseline": 0.1384,
+      "excess_unanimity_over_iid_pp": 12.08
+    },
+    {
+      "venue_id": "ICML.cc/2026/Conference",
+      "scope": "main_track_accepted_public_snapshot",
+      "cohort_filter": {
+        "tracks": [
+          "main"
+        ],
+        "statuses": [
+          "Oral",
+          "Spotlight",
+          "Poster"
+        ]
+      },
+      "rating_scale": "1-6 integer recommendations (1, 2, 3, 4, 5, 6)",
+      "declared_valid_ratings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "upstream_repository": "https://github.com/papercopilot/paperlists",
+      "upstream_commit": "50246193d6c542a110ea0e681d51fc5823277f7c",
+      "upstream_path": "icml/icml2026.json",
+      "upstream_frozen_url": "https://github.com/papercopilot/paperlists/blob/50246193d6c542a110ea0e681d51fc5823277f7c/icml/icml2026.json",
+      "mirror_bytes": 30546029,
+      "mirror_sha256": "4d7bdf4090a48d41f605d831ab0d6cdd0ab1f0d18cdfc73caa86affff3445ccf",
+      "reproduction_command": "python tools/benchmarks/run_peer_review_and_incidence_benchmarks.py --mirror-dir <dir>",
+      "full_mirror_raw_record_count": 6341,
+      "full_mirror_unique_submission_count": 6341,
+      "excluded_from_primary_scope_count": 0,
+      "mirror_cohort_breakdown": {
+        "by_track_and_status": [
+          {
+            "track": "main",
+            "status": "Poster",
+            "records": 5805
+          },
+          {
+            "track": "main",
+            "status": "Spotlight",
+            "records": 536
+          }
+        ],
+        "ratings_above_or_outside_main_scale_in_excluded_tracks": {
+          "rating_count": 0,
+          "paper_count": 0,
+          "by_track": {}
+        }
+      },
+      "raw_record_count": 6341,
+      "duplicate_records_skipped": 0,
+      "paper_count": 6341,
+      "scored_paper_count": 6341,
+      "unscored_paper_count": 0,
+      "unscored_forum_ids": [],
+      "multi_reviewer_paper_count": 6341,
+      "total_reviews": 24378,
+      "mean_reviews_per_scored_paper": 3.8445,
+      "modal_multi_review_count": 4,
+      "non_positive_rating_anomalies": {
+        "count": 0,
+        "submissions_affected": 0
+      },
+      "raw_rating_histogram": {
+        "1": 28,
+        "2": 501,
+        "3": 2896,
+        "4": 13753,
+        "5": 6866,
+        "6": 334
+      },
+      "overall_paper_mean": 4.1468,
+      "paper_mean_quantiles": {
+        "min": 2.6667,
+        "p25": 4.0,
+        "median": 4.2,
+        "p75": 4.3333,
+        "p90": 4.6667,
+        "max": 5.5
+      },
+      "review_word_count_median": 345.0,
+      "word_count_median_by_confidence": {
+        "1": 223.0,
+        "2": 298.0,
+        "3": 335.0,
+        "4": 364.0,
+        "5": 367.0
+      },
+      "unanimous_identical_rating_count": 1048,
+      "unanimous_identical_rating_share": 0.1653,
+      "iid_marginal_unanimity_baseline": 0.1235,
+      "excess_unanimity_over_iid_pp": 4.18
+    },
+    {
+      "venue_id": "NeurIPS.cc/2025/Conference",
+      "scope": "main_track_accepted_public_snapshot",
+      "cohort_filter": {
+        "tracks": [
+          "main"
+        ],
+        "statuses": [
+          "Oral",
+          "Spotlight",
+          "Poster"
+        ]
+      },
+      "rating_scale": "1-6 integer ratings (1, 2, 3, 4, 5, 6); Datasets & Benchmarks, Position, and public Reject cohorts preserved in mirror_cohort_breakdown",
+      "declared_valid_ratings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "upstream_repository": "https://github.com/papercopilot/paperlists",
+      "upstream_commit": "50246193d6c542a110ea0e681d51fc5823277f7c",
+      "upstream_path": "nips/nips2025.json",
+      "upstream_frozen_url": "https://github.com/papercopilot/paperlists/blob/50246193d6c542a110ea0e681d51fc5823277f7c/nips/nips2025.json",
+      "mirror_bytes": 38038097,
+      "mirror_sha256": "70fed9e85ceef1557c629a192ed04a1f43aea33644e3a62570d64467834574d4",
+      "reproduction_command": "python tools/benchmarks/run_peer_review_and_incidence_benchmarks.py --mirror-dir <dir>",
+      "full_mirror_raw_record_count": 6212,
+      "full_mirror_unique_submission_count": 6212,
+      "excluded_from_primary_scope_count": 937,
+      "mirror_cohort_breakdown": {
+        "by_track_and_status": [
+          {
+            "track": "Datasets & Benchmarks",
+            "status": "Oral",
+            "records": 7
+          },
+          {
+            "track": "Datasets & Benchmarks",
+            "status": "Poster",
+            "records": 434
+          },
+          {
+            "track": "Datasets & Benchmarks",
+            "status": "Reject",
+            "records": 94
+          },
+          {
+            "track": "Datasets & Benchmarks",
+            "status": "Spotlight",
+            "records": 56
+          },
+          {
+            "track": "Position",
+            "status": "Oral",
+            "records": 9
+          },
+          {
+            "track": "Position",
+            "status": "Poster",
+            "records": 31
+          },
+          {
+            "track": "Position",
+            "status": "Reject",
+            "records": 55
+          },
+          {
+            "track": "main",
+            "status": "Oral",
+            "records": 77
+          },
+          {
+            "track": "main",
+            "status": "Poster",
+            "records": 4515
+          },
+          {
+            "track": "main",
+            "status": "Reject",
+            "records": 251
+          },
+          {
+            "track": "main",
+            "status": "Spotlight",
+            "records": 683
+          }
+        ],
+        "ratings_above_or_outside_main_scale_in_excluded_tracks": {
+          "rating_count": 125,
+          "paper_count": 74,
+          "by_track": {
+            "Position": 125
+          }
+        }
+      },
+      "raw_record_count": 5275,
+      "duplicate_records_skipped": 0,
+      "paper_count": 5275,
+      "scored_paper_count": 5275,
+      "unscored_paper_count": 0,
+      "unscored_forum_ids": [],
+      "multi_reviewer_paper_count": 5275,
+      "total_reviews": 21301,
+      "mean_reviews_per_scored_paper": 4.0381,
+      "modal_multi_review_count": 4,
+      "non_positive_rating_anomalies": {
+        "count": 0,
+        "submissions_affected": 0
+      },
+      "raw_rating_histogram": {
+        "1": 6,
+        "2": 289,
+        "3": 1475,
+        "4": 10643,
+        "5": 8513,
+        "6": 375
+      },
+      "overall_paper_mean": 4.3393,
+      "paper_mean_quantiles": {
+        "min": 3.0,
+        "p25": 4.0,
+        "median": 4.25,
+        "p75": 4.5,
+        "p90": 4.75,
+        "max": 6.0
+      },
+      "review_word_count_median": 389.0,
+      "word_count_median_by_confidence": {
+        "1": 281.0,
+        "2": 330.5,
+        "3": 377.0,
+        "4": 409.5,
+        "5": 417.0
+      },
+      "unanimous_identical_rating_count": 739,
+      "unanimous_identical_rating_share": 0.1401,
+      "iid_marginal_unanimity_baseline": 0.0897,
+      "excess_unanimity_over_iid_pp": 5.04
+    },
+    {
+      "venue_id": "NeurIPS.cc/2026/Conference",
+      "scope": "main_track_accepted_public_snapshot",
+      "cohort_filter": {
+        "tracks": [
+          "main"
+        ],
+        "statuses": [
+          "Oral",
+          "Spotlight",
+          "Poster"
+        ]
+      },
+      "rating_scale": "1-6 integer ratings (1, 2, 3, 4, 5, 6); full Evaluations & Datasets (1-6 rating), Position (1-5 agreement), and public opt-in Reject cohorts audited in neurips_2026_full_cohort_audit",
+      "declared_valid_ratings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "upstream_repository": "https://github.com/papercopilot/paperlists",
+      "upstream_commit": "df0e4f2ffd81a8c4df478628ddbf9af2152c8d26",
+      "upstream_path": "nips/nips2026.json",
+      "upstream_frozen_url": "https://github.com/papercopilot/paperlists/blob/df0e4f2ffd81a8c4df478628ddbf9af2152c8d26/nips/nips2026.json",
+      "mirror_bytes": 50132502,
+      "mirror_sha256": "9656b23d7f9172b4d2c391eaa17b74f0139737aae30364ffb0c5e2eff6142fa9",
+      "reproduction_command": "python tools/benchmarks/run_peer_review_and_incidence_benchmarks.py --mirror-dir <dir>",
+      "full_mirror_raw_record_count": 9390,
+      "full_mirror_unique_submission_count": 9390,
+      "excluded_from_primary_scope_count": 1492,
+      "mirror_cohort_breakdown": {
+        "by_track_and_status": [
+          {
+            "track": "Evaluations & Datasets",
+            "status": "Desk Reject",
+            "records": 1
+          },
+          {
+            "track": "Evaluations & Datasets",
+            "status": "Oral",
+            "records": 15
+          },
+          {
+            "track": "Evaluations & Datasets",
+            "status": "Poster",
+            "records": 924
+          },
+          {
+            "track": "Evaluations & Datasets",
+            "status": "Reject",
+            "records": 57
+          },
+          {
+            "track": "Evaluations & Datasets",
+            "status": "Spotlight",
+            "records": 32
+          },
+          {
+            "track": "Position",
+            "status": "Oral",
+            "records": 5
+          },
+          {
+            "track": "Position",
+            "status": "Poster",
+            "records": 121
+          },
+          {
+            "track": "Position",
+            "status": "Reject",
+            "records": 32
+          },
+          {
+            "track": "Position",
+            "status": "Spotlight",
+            "records": 11
+          },
+          {
+            "track": "main",
+            "status": "Oral",
+            "records": 113
+          },
+          {
+            "track": "main",
+            "status": "Poster",
+            "records": 7494
+          },
+          {
+            "track": "main",
+            "status": "Reject",
+            "records": 294
+          },
+          {
+            "track": "main",
+            "status": "Spotlight",
+            "records": 291
+          }
+        ],
+        "ratings_above_or_outside_main_scale_in_excluded_tracks": {
+          "rating_count": 0,
+          "paper_count": 0,
+          "by_track": {}
+        }
+      },
+      "raw_record_count": 7898,
+      "duplicate_records_skipped": 0,
+      "paper_count": 7898,
+      "scored_paper_count": 7897,
+      "unscored_paper_count": 1,
+      "unscored_forum_ids": [
+        "1VKGfiEOgk"
+      ],
+      "multi_reviewer_paper_count": 7897,
+      "total_reviews": 24709,
+      "mean_reviews_per_scored_paper": 3.1289,
+      "modal_multi_review_count": 3,
+      "non_positive_rating_anomalies": {
+        "count": 0,
+        "submissions_affected": 0
+      },
+      "raw_rating_histogram": {
+        "1": 15,
+        "2": 507,
+        "3": 2581,
+        "4": 12899,
+        "5": 8447,
+        "6": 260
+      },
+      "overall_paper_mean": 4.2177,
+      "paper_mean_quantiles": {
+        "min": 2.25,
+        "p25": 4.0,
+        "median": 4.3333,
+        "p75": 4.5,
+        "p90": 4.6667,
+        "max": 6.0
+      },
+      "review_word_count_median": 494.0,
+      "word_count_median_by_confidence": {
+        "1": 333.0,
+        "2": 414.0,
+        "3": 479.0,
+        "4": 525.0,
+        "5": 519.0
+      },
+      "unanimous_identical_rating_count": 1771,
+      "unanimous_identical_rating_share": 0.2243,
+      "iid_marginal_unanimity_baseline": 0.173,
+      "excess_unanimity_over_iid_pp": 5.13
+    },
+    {
+      "venue_id": "colmweb.org/COLM/2025/Conference",
+      "scope": "main_track_accepted_public_snapshot",
+      "cohort_filter": {
+        "tracks": [
+          "main"
+        ],
+        "statuses": [
+          "Oral",
+          "Spotlight",
+          "Poster"
+        ]
+      },
+      "rating_scale": "1-10 integer ratings (1..10)",
+      "declared_valid_ratings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "upstream_repository": "https://github.com/papercopilot/paperlists",
+      "upstream_commit": "50246193d6c542a110ea0e681d51fc5823277f7c",
+      "upstream_path": "colm/colm2025.json",
+      "upstream_frozen_url": "https://github.com/papercopilot/paperlists/blob/50246193d6c542a110ea0e681d51fc5823277f7c/colm/colm2025.json",
+      "mirror_bytes": 1965990,
+      "mirror_sha256": "c20ca69ed00126d8ad5d2bc9ef5fa13d2cd12aa05798751d871bf218805660d4",
+      "reproduction_command": "python tools/benchmarks/run_peer_review_and_incidence_benchmarks.py --mirror-dir <dir>",
+      "full_mirror_raw_record_count": 418,
+      "full_mirror_unique_submission_count": 418,
+      "excluded_from_primary_scope_count": 0,
+      "mirror_cohort_breakdown": {
+        "by_track_and_status": [
+          {
+            "track": "main",
+            "status": "Poster",
+            "records": 418
+          }
+        ],
+        "ratings_above_or_outside_main_scale_in_excluded_tracks": {
+          "rating_count": 0,
+          "paper_count": 0,
+          "by_track": {}
+        }
+      },
+      "raw_record_count": 418,
+      "duplicate_records_skipped": 0,
+      "paper_count": 418,
+      "scored_paper_count": 418,
+      "unscored_paper_count": 0,
+      "unscored_forum_ids": [],
+      "multi_reviewer_paper_count": 418,
+      "total_reviews": 1586,
+      "mean_reviews_per_scored_paper": 3.7943,
+      "modal_multi_review_count": 4,
+      "non_positive_rating_anomalies": {
+        "count": 0,
+        "submissions_affected": 0
+      },
+      "raw_rating_histogram": {
+        "1": 1,
+        "2": 4,
+        "3": 9,
+        "4": 48,
+        "5": 135,
+        "6": 598,
+        "7": 578,
+        "8": 166,
+        "9": 40,
+        "10": 7
+      },
+      "overall_paper_mean": 6.5031,
+      "paper_mean_quantiles": {
+        "min": 4.75,
+        "p25": 6.0,
+        "median": 6.5,
+        "p75": 7.0,
+        "p90": 7.25,
+        "max": 8.75
+      },
+      "review_word_count_median": null,
+      "word_count_median_by_confidence": {},
+      "unanimous_identical_rating_count": 33,
+      "unanimous_identical_rating_share": 0.0789,
+      "iid_marginal_unanimity_baseline": 0.0546,
+      "excess_unanimity_over_iid_pp": 2.43
+    },
+    {
+      "venue_id": "colmweb.org/COLM/2026/Conference",
+      "scope": "main_track_accepted_public_snapshot",
+      "cohort_filter": {
+        "tracks": [
+          "main"
+        ],
+        "statuses": [
+          "Accept"
+        ]
+      },
+      "rating_scale": "1-10 integer ratings (1..10)",
+      "declared_valid_ratings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "upstream_repository": "https://github.com/papercopilot/paperlists",
+      "upstream_commit": "df0e4f2ffd81a8c4df478628ddbf9af2152c8d26",
+      "upstream_path": "colm/colm2026.json",
+      "upstream_frozen_url": "https://github.com/papercopilot/paperlists/blob/df0e4f2ffd81a8c4df478628ddbf9af2152c8d26/colm/colm2026.json",
+      "mirror_bytes": 1192358,
+      "mirror_sha256": "69e077e570f623834764a79731f8fb924f9e097180699e7dc3ddb943e355a8b8",
+      "reproduction_command": "python tools/benchmarks/run_peer_review_and_incidence_benchmarks.py --mirror-dir <dir>",
+      "full_mirror_raw_record_count": 856,
+      "full_mirror_unique_submission_count": 856,
+      "excluded_from_primary_scope_count": 0,
+      "mirror_cohort_breakdown": {
+        "by_track_and_status": [
+          {
+            "track": "main",
+            "status": "Accept",
+            "records": 856
+          }
+        ],
+        "ratings_above_or_outside_main_scale_in_excluded_tracks": {
+          "rating_count": 0,
+          "paper_count": 0,
+          "by_track": {}
+        }
+      },
+      "raw_record_count": 856,
+      "duplicate_records_skipped": 0,
+      "paper_count": 856,
+      "scored_paper_count": 856,
+      "unscored_paper_count": 0,
+      "unscored_forum_ids": [],
+      "multi_reviewer_paper_count": 856,
+      "total_reviews": 3193,
+      "mean_reviews_per_scored_paper": 3.7301,
+      "modal_multi_review_count": 4,
+      "non_positive_rating_anomalies": {
+        "count": 0,
+        "submissions_affected": 0
+      },
+      "raw_rating_histogram": {
+        "2": 4,
+        "3": 16,
+        "4": 116,
+        "5": 418,
+        "6": 1420,
+        "7": 953,
+        "8": 214,
+        "9": 50,
+        "10": 2
+      },
+      "overall_paper_mean": 6.2678,
+      "paper_mean_quantiles": {
+        "min": 4.3333,
+        "p25": 6.0,
+        "median": 6.25,
+        "p75": 6.6667,
+        "p90": 7.0,
+        "max": 8.3333
+      },
+      "review_word_count_median": 408.0,
+      "word_count_median_by_confidence": {
+        "1": 286.0,
+        "2": 350.0,
+        "3": 385.0,
+        "4": 425.0,
+        "5": 425.5
+      },
+      "unanimous_identical_rating_count": 84,
+      "unanimous_identical_rating_share": 0.0981,
+      "iid_marginal_unanimity_baseline": 0.068,
+      "excess_unanimity_over_iid_pp": 3.01
+    }
+  ],
+  "neurips_2026_full_cohort_audit": {
+    "upstream_commit": "df0e4f2ffd81a8c4df478628ddbf9af2152c8d26",
+    "mirror_sha256": "9656b23d7f9172b4d2c391eaa17b74f0139737aae30364ffb0c5e2eff6142fa9",
+    "mirror_bytes": 50132502,
+    "total_mirror_records": 9390,
+    "partition_identity": "7898 + 971 + 137 + 294 + 58 + 32 == 9390",
+    "official_pc_reflections_context": {
+      "main_track_blog_url": "https://blog.neurips.cc/2026/12/04/reflections-on-the-neurips-2026-main-track-review-process/",
+      "ed_track_blog_url": "https://blog.neurips.cc/2026/12/04/reflections-on-the-neurips-2026-evaluations-datasets-track/",
+      "main_track_official_active_submissions": 30709,
+      "main_track_official_accepted": 7899,
+      "ed_track_official_active_submissions": 3757,
+      "ed_track_official_accepted": 970,
+      "position_track_official_submissions": 1070,
+      "position_track_official_accepted": 137,
+      "scope_note": "OpenReview public mirrors include accepted papers plus opted-in public rejections/desk-rejections (384 across all three tracks, including 294 in main), not the ~22,810 non-public main-track rejections/withdrawals."
+    },
+    "cohorts": {
+      "main_accepted": {
+        "score_field": "rating",
+        "declared_valid_ratings": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "paper_count": 7898,
+        "scored_paper_count": 7897,
+        "unscored_paper_count": 1,
+        "unscored_forum_ids": [
+          "1VKGfiEOgk"
+        ],
+        "multi_reviewer_paper_count": 7897,
+        "total_reviews": 24709,
+        "mean_reviews_per_scored_paper": 3.1289,
+        "modal_multi_review_count": 3,
+        "raw_rating_histogram": {
+          "1": 15,
+          "2": 507,
+          "3": 2581,
+          "4": 12899,
+          "5": 8447,
+          "6": 260
+        },
+        "overall_paper_mean": 4.2177,
+        "paper_mean_quantiles": {
+          "min": 2.25,
+          "p25": 4.0,
+          "median": 4.3333,
+          "p75": 4.5,
+          "p90": 4.6667,
+          "max": 6.0
+        },
+        "review_word_count_median": 494.0,
+        "word_count_median_by_confidence": {
+          "1": 333.0,
+          "2": 414.0,
+          "3": 479.0,
+          "4": 525.0,
+          "5": 519.0
+        },
+        "unanimous_identical_rating_count": 1771,
+        "unanimous_identical_rating_share": 0.2243,
+        "iid_marginal_unanimity_baseline": 0.173,
+        "excess_unanimity_over_iid_pp": 5.13
+      },
+      "evaluations_and_datasets_accepted": {
+        "score_field": "rating",
+        "declared_valid_ratings": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "paper_count": 971,
+        "scored_paper_count": 970,
+        "unscored_paper_count": 1,
+        "unscored_forum_ids": [
+          "cbbBD5fxYU"
+        ],
+        "multi_reviewer_paper_count": 970,
+        "total_reviews": 3022,
+        "mean_reviews_per_scored_paper": 3.1155,
+        "modal_multi_review_count": 3,
+        "raw_rating_histogram": {
+          "1": 2,
+          "2": 27,
+          "3": 206,
+          "4": 1416,
+          "5": 1328,
+          "6": 43
+        },
+        "overall_paper_mean": 4.3819,
+        "paper_mean_quantiles": {
+          "min": 3.0,
+          "p25": 4.0,
+          "median": 4.3333,
+          "p75": 4.6667,
+          "p90": 5.0,
+          "max": 5.6667
+        },
+        "review_word_count_median": 507.0,
+        "word_count_median_by_confidence": {
+          "1": 317.5,
+          "2": 409.0,
+          "3": 481.0,
+          "4": 533.0,
+          "5": 581.0
+        },
+        "unanimous_identical_rating_count": 183,
+        "unanimous_identical_rating_share": 0.1887,
+        "iid_marginal_unanimity_baseline": 0.1803,
+        "excess_unanimity_over_iid_pp": 0.84
+      },
+      "position_accepted": {
+        "score_field": "agreement",
+        "declared_valid_ratings": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "paper_count": 137,
+        "scored_paper_count": 137,
+        "unscored_paper_count": 0,
+        "unscored_forum_ids": [],
+        "multi_reviewer_paper_count": 137,
+        "total_reviews": 518,
+        "mean_reviews_per_scored_paper": 3.781,
+        "modal_multi_review_count": 4,
+        "raw_rating_histogram": {
+          "1": 4,
+          "2": 31,
+          "3": 107,
+          "4": 296,
+          "5": 80
+        },
+        "overall_paper_mean": 3.8017,
+        "paper_mean_quantiles": {
+          "min": 2.5,
+          "p25": 3.5,
+          "median": 3.75,
+          "p75": 4.0,
+          "p90": 4.3333,
+          "max": 4.75
+        },
+        "review_word_count_median": 472.5,
+        "word_count_median_by_confidence": {
+          "1": 341.0,
+          "2": 398.0,
+          "3": 453.5,
+          "4": 494.5,
+          "5": 499.0
+        },
+        "unanimous_identical_rating_count": 22,
+        "unanimous_identical_rating_share": 0.1606,
+        "iid_marginal_unanimity_baseline": 0.1308,
+        "excess_unanimity_over_iid_pp": 2.98
+      },
+      "main_public_opt_in_rejected": {
+        "score_field": "rating",
+        "declared_valid_ratings": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "paper_count": 294,
+        "scored_paper_count": 294,
+        "unscored_paper_count": 0,
+        "unscored_forum_ids": [],
+        "multi_reviewer_paper_count": 294,
+        "total_reviews": 927,
+        "mean_reviews_per_scored_paper": 3.1531,
+        "modal_multi_review_count": 3,
+        "raw_rating_histogram": {
+          "1": 17,
+          "2": 140,
+          "3": 259,
+          "4": 334,
+          "5": 173,
+          "6": 4
+        },
+        "overall_paper_mean": 3.5562,
+        "paper_mean_quantiles": {
+          "min": 1.3333,
+          "p25": 3.0,
+          "median": 3.6667,
+          "p75": 4.0,
+          "p90": 4.5,
+          "max": 5.0
+        },
+        "review_word_count_median": 503.0,
+        "word_count_median_by_confidence": {
+          "1": 268.0,
+          "2": 409.0,
+          "3": 469.0,
+          "4": 538.0,
+          "5": 524.0
+        },
+        "unanimous_identical_rating_count": 56,
+        "unanimous_identical_rating_share": 0.1905,
+        "iid_marginal_unanimity_baseline": 0.0726,
+        "excess_unanimity_over_iid_pp": 11.79
+      },
+      "evaluations_and_datasets_public_rejected_or_desk_rejected": {
+        "score_field": "rating",
+        "declared_valid_ratings": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "paper_count": 58,
+        "scored_paper_count": 58,
+        "unscored_paper_count": 0,
+        "unscored_forum_ids": [],
+        "multi_reviewer_paper_count": 58,
+        "total_reviews": 184,
+        "mean_reviews_per_scored_paper": 3.1724,
+        "modal_multi_review_count": 3,
+        "raw_rating_histogram": {
+          "1": 3,
+          "2": 23,
+          "3": 46,
+          "4": 76,
+          "5": 33,
+          "6": 3
+        },
+        "overall_paper_mean": 3.6486,
+        "paper_mean_quantiles": {
+          "min": 1.6667,
+          "p25": 3.3333,
+          "median": 4.0,
+          "p75": 4.0,
+          "p90": 4.3333,
+          "max": 5.6667
+        },
+        "review_word_count_median": 513.5,
+        "word_count_median_by_confidence": {
+          "1": 333.0,
+          "2": 440.0,
+          "3": 506.0,
+          "4": 553.0,
+          "5": 432.0
+        },
+        "unanimous_identical_rating_count": 9,
+        "unanimous_identical_rating_share": 0.1552,
+        "iid_marginal_unanimity_baseline": 0.09,
+        "excess_unanimity_over_iid_pp": 6.52
+      },
+      "position_public_opt_in_rejected": {
+        "score_field": "agreement",
+        "declared_valid_ratings": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "paper_count": 32,
+        "scored_paper_count": 32,
+        "unscored_paper_count": 0,
+        "unscored_forum_ids": [],
+        "multi_reviewer_paper_count": 32,
+        "total_reviews": 120,
+        "mean_reviews_per_scored_paper": 3.75,
+        "modal_multi_review_count": 4,
+        "raw_rating_histogram": {
+          "1": 1,
+          "2": 11,
+          "3": 43,
+          "4": 52,
+          "5": 13
+        },
+        "overall_paper_mean": 3.5677,
+        "paper_mean_quantiles": {
+          "min": 2.5,
+          "p25": 3.0,
+          "median": 3.5833,
+          "p75": 4.0,
+          "p90": 4.25,
+          "max": 4.3333
+        },
+        "review_word_count_median": 490.5,
+        "word_count_median_by_confidence": {
+          "2": 325.0,
+          "3": 462.0,
+          "4": 524.0,
+          "5": 478.5
+        },
+        "unanimous_identical_rating_count": 2,
+        "unanimous_identical_rating_share": 0.0625,
+        "iid_marginal_unanimity_baseline": 0.0754,
+        "excess_unanimity_over_iid_pp": -1.29
+      }
+    },
+    "observational_main_track_comparison_2025_vs_2026": {
+      "note": "Observational cross-year comparison on the shared 1-6 integer rating scale across accepted main-track cohorts (default target reviewer assignment shifted from 4 in 2025 to 3 in 2026 alongside submission growth from 21,575 to 30,709; not a randomized controlled causal experiment).",
+      "neurips_2025_main_accepted": {
+        "scored_papers": 5275,
+        "total_reviews": 21301,
+        "mean_reviews_per_paper": 4.0381,
+        "overall_paper_mean": 4.3393,
+        "review_word_count_median": 389.0,
+        "unanimous_share": 0.1401,
+        "iid_baseline": 0.0897,
+        "excess_unanimity_pp": 5.04
+      },
+      "neurips_2026_main_accepted": {
+        "scored_papers": 7897,
+        "total_reviews": 24709,
+        "mean_reviews_per_paper": 3.1289,
+        "overall_paper_mean": 4.2177,
+        "review_word_count_median": 494.0,
+        "unanimous_share": 0.2243,
+        "iid_baseline": 0.173,
+        "excess_unanimity_pp": 5.13
+      }
+    }
+  },
+  "receipt_sha256": "4087432a992901f9b332ded9493022fd110847a07a0736d80195b67119898d98"
+}

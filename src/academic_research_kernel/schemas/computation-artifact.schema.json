@@ -9,9 +9,25 @@
     "expression": {},
     "result": {},
     "verified": {"type": ["boolean", "null"]},
-    "verification_error": {"type": "string"},
+    "verification_error": {"type": ["string", "null"]},
     "backend": {"type": "string"},
     "inputs": {"type": "object"},
     "locator": {"type": "string"}
+  },
+  "if": {
+    "properties": {"verified": {"const": true}},
+    "required": ["verified"]
+  },
+  "then": {
+    "required": ["result"],
+    "not": {
+      "anyOf": [
+        {"properties": {"result": {"type": "null"}}},
+        {"properties": {"result": {"type": "string", "pattern": "^\\s*$"}}},
+        {"properties": {"result": {"type": "array", "maxItems": 0}}},
+        {"properties": {"result": {"type": "object", "maxProperties": 0}}},
+        {"required": ["verification_error"], "properties": {"verification_error": {"type": "string"}}}
+      ]
+    }
   }
 }

@@ -106,7 +106,9 @@ def test_p0_01_release_gate_rejects_wheel_missing_entrypoints_and_sdist_missing_
     # Also verify a wheel WITH entry_points.txt but missing a package module is rejected
     whl_missing_src = dict(whl_entries)
     whl_missing_src[f"{dist_info}/entry_points.txt"] = (
-        b"[console_scripts]\nacademic-research-kernel = academic_research_kernel.cli:main\n"
+        b"[console_scripts]\n"
+        b"academic-research-kernel = academic_research_kernel.cli:main\n"
+        b"academic-research-kernel-mcp = academic_research_kernel.mcp_server:main\n"
     )
     del whl_missing_src["academic_research_kernel/compute_probe.py"]
     whl_missing_src[f"{dist_info}/RECORD"] = _recompute_record_bytes(whl_missing_src, dist_info)
@@ -316,8 +318,11 @@ def test_p1_05_decision_ledger_json_validator_catches_sequence_genesis_uncertain
     assert any("genesis" in e for e in validate_decision_ledger_semantics(c2))
 
     c3 = copy.deepcopy(ledger)
+    assert any(u["kind"] == "unsupported_negative_result" and u["subject_id"] == "n" for u in ledger["uncertainties"])
     c3["uncertainties"] = []
-    assert any("unsupported_negative_result" in e for e in validate_decision_ledger_semantics(c3))
+    c3["ledger_digest"] = sha256_hex(canonical_json({k: v for k, v in c3.items() if k not in ("ledger_id", "ledger_digest")}))
+    c3["ledger_id"] = "dl-" + c3["ledger_digest"][:16]
+    assert validate_decision_ledger_semantics(c3) == []
 
     c4 = copy.deepcopy(ledger)
     c4["ledger_digest"] = "0" * 64
@@ -762,7 +767,7 @@ def test_r3_sol_and_astra_second_order_hardening(tmp_path: Path, monkeypatch: py
         doc_neg["uncertainties"] = []
         doc_neg["bases"][0]["receipt_ref"] = {"kind": "academic_evidence", "schema_version": "1.0", "claim_digest": "0" * 64, "payload_sha256": "0" * 64}
         doc_neg["ledger_digest"] = sha256_hex(canonical_json({k: doc_neg[k] for k in body_keys}))
-        assert any("academic_evidence" in e or "unsupported_negative_result" in e for e in validate_decision_ledger_semantics(doc_neg))
+        assert any("academic_evidence" in e for e in validate_decision_ledger_semantics(doc_neg))
 
     # 4. CEG content-addressed claim_digest/graph_digest verification + MCP claim_evidence_add authoritative contested status
     with ResearchStateDB() as db:

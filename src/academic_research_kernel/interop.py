@@ -42,6 +42,7 @@ __all__ = [
     'to_bibtex',
     'to_ris',
     'to_csl_json',
+    'normalize_historical_export',
 ]
 
 CANONICAL_TYPES = (
@@ -697,3 +698,166 @@ def from_openalex_json(obj: dict) -> CanonicalWork:
         issue=str(biblio.get('issue') or ''),
         pages=pages,
     )
+
+
+def _normalize_legacy_basis(doc: dict, envelope: dict) -> None:
+    from copy import deepcopy
+    from ._state_validators import validate_decision_ledger_semantics
+    from ._stdlib import canonical_json, sha256_hex
+
+    if not isinstance(doc.get("decisions"), list) or not isinstance(doc.get("bases"), list):
+        return
+    negatives = {d["id"] for d in doc["decisions"] if isinstance(d, dict) and
+                 isinstance(d.get("id"), str) and d.get("entry_kind") == "negative_result"}
+    repairs = [i for i, b in enumerate(doc["bases"]) if isinstance(b, dict) and b.get("basis_kind") == "decision"
+               and isinstance(b.get("basis_id"), str) and b["basis_id"] in negatives]
+    if not repairs:
+        return
+
+    def digest(ledger):
+        return sha256_hex(canonical_json({k: v for k, v in ledger.items() if k not in ("ledger_id", "ledger_digest")}))
+
+    previous = digest(doc)
+    if doc.get("ledger_digest") != previous or doc.get("ledger_id") != "dl-" + previous[:16]:
+        raise ValueError("Historical Decision Ledger digest or ID does not match its source document")
+    normalized = deepcopy(doc)
+    for i in repairs:
+        normalized["bases"][i]["basis_kind"] = "negative_result"
+    current = digest(normalized)
+    normalized.update(ledger_digest=current, ledger_id="dl-" + current[:16])
+    errors = validate_decision_ledger_semantics(normalized)
+    if errors:
+        raise ValueError("Invalid historical Decision Ledger: " + "; ".join(errors[:5]))
+    envelope.update(document=normalized, previous_digest=previous, normalized_digest=current,
+                    source_ledger_digest=previous, ledger_digest=current)
+
+
+def normalize_historical_export(data: Any, *, repair_legacy_basis: bool = True) -> dict[str, Any]:
+    """Normalize v2.x legacy academic evidence or v3.x CEG / Decision Ledger exports into canonical v3 documents."""
+    if not isinstance(data, dict):
+        raise ValueError("Historical export payload must be a JSON object")
+    inner_ceg = data.get("ceg") if isinstance(data.get("ceg"), dict) else None
+    doc = inner_ceg if inner_ceg is not None else data
+    proto = str(doc.get("protocol") or "").strip()
+
+    if proto == "decision-ledger-1.0" or ("decisions" in doc and "state_events" in doc):
+        envelope = {
+            "kind": "decision_ledger",
+            "source_version": proto or "decision-ledger-1.0",
+            "synthesized_from_legacy": False,
+            "document": dict(doc),
+        }
+        if repair_legacy_basis and proto == "decision-ledger-1.0":
+            _normalize_legacy_basis(doc, envelope)
+        return envelope
+
+    if proto == "claim-evidence-graph-1.0" or ("claims" in doc and ("evidence_anchors" in doc or "support_edges" in doc or "edges" in doc)):
+        return {
+            "kind": "claim_evidence_graph",
+            "source_version": proto or "claim-evidence-graph-1.0",
+            "synthesized_from_legacy": False,
+            "document": dict(doc),
+        }
+
+    # Legacy v2.x AcademicEvidenceReceipt (`schema_version: "1.0"`, `query`, `claims: [{"claim", "source", "support_status", ...}]`)
+    if "schema_version" in doc or ("query" in doc and "claims" in doc):
+        from ._state_validators import validate_academic_evidence_payload
+        from ._stdlib import canonical_json, nfc_compact, sha256_hex
+
+        sv = doc.get("schema_version", "1.0")
+        if sv != "1.0":
+            raise ValueError(f"Unsupported legacy AcademicEvidenceReceipt schema_version {sv!r} (expected '1.0')")
+        norm_leg = dict(doc)
+        norm_leg.setdefault("schema_version", "1.0")
+        leg_errs = validate_academic_evidence_payload(norm_leg)
+        if leg_errs:
+            raise ValueError(f"Invalid legacy academic evidence receipt: {'; '.join(leg_errs[:5])}")
+
+        doc_sha = sha256_hex(canonical_json(norm_leg))[:12]
+        claims_out = []
+        anchors_out = []
+        edges_out = []
+        for idx, item in enumerate(norm_leg["claims"], 1):
+            ctext = str(item["claim"]).strip()
+            if not ctext:
+                raise ValueError(f"Legacy academic evidence receipt claims[{idx - 1}] has empty claim text")
+            cid = f"legacy-claim-{doc_sha}-{idx}"
+            ev_id = f"legacy-ev-{doc_sha}-{idx}"
+            art_id = f"legacy-art-{doc_sha}-{idx}"
+            loc = str(item.get("locator") or "")
+            src_name = str(item["source"])
+            ev_type = str(item["evidence_type"])
+            sup = str(item["support_status"]).strip().lower()
+            c_status = "supported" if sup == "supported" else ("refuted" if sup in ("contradicted", "refuted") else "unresolved")
+            e_status = "supported" if sup == "supported" else ("contradicted" if sup in ("contradicted", "refuted") else "unverifiable")
+            ntext = nfc_compact(ctext)
+            claims_out.append({
+                "id": cid,
+                "text": ctext,
+                "normalized_text": ntext,
+                "claim_type": "empirical_finding",
+                "claim_digest": sha256_hex(ntext),
+                "metadata": {
+                    "status": c_status,
+                    "legacy_query": str(doc.get("query") or ""),
+                    "legacy_identifiers": doc.get("identifiers"),
+                    "legacy_sources": doc.get("sources"),
+                    "legacy_generated_at": doc.get("generated_at"),
+                },
+            })
+            anchors_out.append({
+                "id": ev_id,
+                "anchor_type": "evidence_receipt",
+                "locator": loc,
+                "metadata": {
+                    "artifact_id": art_id,
+                    "artifact_provenance_tier": "external_unverified",
+                    "verification_scope": "bibliographic_or_evidence_receipt_unverified",
+                    "legacy_source": src_name,
+                    "legacy_evidence_type": ev_type,
+                },
+            })
+            edges_out.append({
+                "evidence_id": ev_id,
+                "claim_id": cid,
+                "support_status": e_status,
+                "metadata": {
+                    "artifact_provenance_tier": "external_unverified",
+                    "edge_provenance_tier": "caller_asserted_binding",
+                    "bound_at_ingest": False,
+                    "verification_scope": "bibliographic_or_evidence_receipt_unverified",
+                },
+            })
+        uncs_out = []
+        for c_o in claims_out:
+            if c_o["metadata"]["status"] == "unresolved":
+                uh_l = sha256_hex(canonical_json(["unverifiable_claim", c_o["id"]]))[:16]
+                uncs_out.append({
+                    "item_id": f"unc-{uh_l}",
+                    "subject_id": c_o["id"],
+                    "kind": "unverifiable_claim",
+                    "reason": "Claim has no supporting or contradicting empirical evidence attached",
+                    "needs_human": True,
+                })
+        body_ceg = {
+            "protocol": "claim-evidence-graph-1.0",
+            "claims": claims_out,
+            "evidence_anchors": anchors_out,
+            "support_edges": edges_out,
+            "claim_relations": [],
+            "uncertainties": uncs_out,
+        }
+        g_dig = sha256_hex(canonical_json(body_ceg))
+        return {
+            "kind": "claim_evidence_graph",
+            "source_version": f"legacy-academic-evidence-{doc.get('schema_version', '1.0')}",
+            "synthesized_from_legacy": True,
+            "document": {
+                "protocol": "claim-evidence-graph-1.0",
+                "graph_id": f"ceg-{g_dig[:16]}",
+                "graph_digest": g_dig,
+                **body_ceg,
+            },
+        }
+
+    raise ValueError("Unrecognized historical export structure; expected CEG, Decision Ledger, or legacy academic evidence receipt")

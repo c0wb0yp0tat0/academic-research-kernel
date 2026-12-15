@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>academic-research-kernel v3.2.0 — 确定性论文核查与投稿门禁内核</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --panel: #f7f7f7;
+      --ink: #111111;
+      --muted: #555555;
+      --line: #d4d4d4;
+      --line-strong: #111111;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 28px 22px 56px;
+    }
+    header {
+      border-bottom: 2px solid var(--line-strong);
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    h1 {
+      margin: 4px 0 8px;
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .lead {
+      margin: 0;
+      max-width: 740px;
+      font-size: 15px;
+      color: #222222;
+    }
+    .lang-box {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    button {
+      font-family: var(--sans);
+      cursor: pointer;
+    }
+    .btn-outline {
+      background: var(--bg);
+      color: var(--ink);
+      border: 1.5px solid var(--line-strong);
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 3px;
+      transition: background 0.12s, color 0.12s;
+    }
+    .btn-outline.active, .btn-outline:hover {
+      background: var(--ink);
+      color: var(--bg);
+    }
+    nav.tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      background: var(--panel);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 7px 11px;
+      font-size: 12.8px;
+      font-weight: 600;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 14px;
+      margin: 18px 0 24px;
+    }
+    .card {
+      border: 1.2px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 15px 16px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-muted {
+      background: var(--panel);
+      border-color: #333333;
+    }
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 14.8px;
+      text-wrap: balance;
+    }
+    .card p {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      color: #2b2b2b;
+    }
+    .card-action {
+      align-self: flex-start;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: underline;
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--ink);
+    }
+    .cmd-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1.5px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 11px 14px;
+      margin: 14px 0 20px;
+      font-family: var(--mono);
+      font-size: 13px;
+      overflow-x: auto;
+    }
+    pre {
+      background: var(--panel);
+      border: 1px solid #444444;
+      border-radius: 4px;
+      padding: 13px 15px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.8px;
+      line-height: 1.52;
+      margin: 10px 0 18px;
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.92em;
+      background: #efefef;
+      padding: 1px 5px;
+      border-radius: 2px;
+    }
+    pre code { background: none; padding: 0; }
+    h2 {
+      font-size: 19px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 6px;
+      margin: 24px 0 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 20px;
+      font-size: 13.4px;
+    }
+    th, td {
+      border: 1px solid #333333;
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--panel);
+      font-weight: 700;
+    }
+    .diagram-box {
+      border: 1.5px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 10px;
+      background: #ffffff;
+      text-align: center;
+      margin: 14px 0 20px;
+    }
+    .diagram-box img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 10px 0 14px;
+    }
+    .subtab-btn {
+      background: #ffffff;
+      border: 1px solid #333333;
+      padding: 5px 11px;
+      font-size: 12.8px;
+      font-weight: 600;
+      border-radius: 3px;
+    }
+    .subtab-btn.active {
+      background: #111111;
+      color: #ffffff;
+    }
+    .sandbox {
+      border: 1.5px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 16px;
+      background: var(--panel);
+      margin-bottom: 24px;
+    }
+    .form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: 12px;
+    }
+    .form-row label {
+      display: flex;
+      flex-direction: column;
+      font-size: 12.5px;
+      font-weight: 600;
+      gap: 4px;
+    }
+    .form-row input, .filter-bar input, .filter-bar select {
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 6px 9px;
+      border: 1px solid #222222;
+      border-radius: 3px;
+      background: #ffffff;
+      color: #111111;
+    }
+    .verdict-box {
+      border: 1px solid #111111;
+      background: #ffffff;
+      padding: 11px 13px;
+      border-radius: 3px;
+      font-size: 13.5px;
+    }
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .filter-bar input { flex: 1; min-width: 220px; }
+    .doc-links {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .doc-links a { color: var(--ink); font-weight: 600; }
+    footer {
+      margin-top: 38px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    footer a { color: var(--ink); }
+    [data-lang-en] { display: none; }
+    body.lang-en [data-lang-zh] { display: none; }
+    body.lang-en [data-lang-en] { display: revert; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="topbar">
+        <div>
+          <div class="brand-tag">io.github.xngg1021/academic-research-kernel · v3.2.0 · CLI + stdio MCP + 7 Skills</div>
+          <h1 data-lang-zh>academic-research-kernel <code>v3.2.0</code></h1>
+          <h1 data-lang-en>academic-research-kernel <code>v3.2.0</code></h1>
+          <p class="lead" data-lang-zh>离线优先的确定性论文统计核查、多文件 LaTeX 双盲投稿门禁与事务化 SQLite 证据状态内核。</p>
+          <p class="lead" data-lang-en>Offline-first deterministic scholarly verification, multi-file LaTeX submission gates, and transactional SQLite evidence state.</p>
+          <div class="doc-links" data-lang-zh>
+            <a href="../README.zh-CN.md">Markdown 主页</a>
+            <a href="getting-started.zh-CN.md">快速入门分页</a>
+            <a href="kernel-architecture.zh-CN.md">内核架构分页</a>
+            <a href="case-studies.zh-CN.md">实测案例分页</a>
+            <a href="distribution-release.zh-CN.md">分发与门禁分页</a>
+          </div>
+          <div class="doc-links" data-lang-en>
+            <a href="../README.md">Markdown Home</a>
+            <a href="getting-started.md">Quick Start Page</a>
+            <a href="kernel-architecture.md">Architecture Page</a>
+            <a href="case-studies.md">Case Studies Page</a>
+            <a href="distribution-release.md">Distribution &amp; Gate Page</a>
+          </div>
+        </div>
+        <div class="lang-box" aria-label="Language Switcher">
+          <button type="button" id="btn-zh" class="btn-outline active" onclick="setLang('zh')">简体中文</button>
+          <button type="button" id="btn-en" class="btn-outline" onclick="setLang('en')">English</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn" role="tab" data-tab="overview" aria-selected="true" onclick="switchTab('overview')">
+        <span data-lang-zh>1. 总览与 v3.2 入门变化</span><span data-lang-en>1. Overview &amp; v3.2 Onboarding</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-tab="quickstart" aria-selected="false" onclick="switchTab('quickstart')">
+        <span data-lang-zh>2. 快速上手与宿主接入</span><span data-lang-en>2. Quick Start &amp; Host Wiring</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-tab="architecture" aria-selected="false" onclick="switchTab('architecture')">
+        <span data-lang-zh>3. 黑白架构图与状态契约</span><span data-lang-en>3. Monochrome Architecture</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-tab="cases" aria-selected="false" onclick="switchTab('cases')">
+        <span data-lang-zh>4. 实测案例（含 OpenAI 手稿审计）</span><span data-lang-en>4. Empirical Case Studies</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-tab="tools" aria-selected="false" onclick="switchTab('tools')">
+        <span data-lang-zh>5. 交互核验沙盒与 24 项工具</span><span data-lang-en>5. Interactive Verifier &amp; 24 Tools</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="panel active" role="tabpanel">
+      <div class="cmd-bar">
+        <span id="hero-cmd">uv tool install "academic-research-kernel[research]==3.2.0" &amp;&amp; academic-research-kernel doctor</span>
+        <button type="button" class="btn-outline" onclick="copyText('uv tool install &quot;academic-research-kernel[research]==3.2.0&quot; && academic-research-kernel doctor', this)">
+          <span data-lang-zh>复制命令</span><span data-lang-en>Copy</span>
+        </button>
+      </div>
+
+      <h2 data-lang-zh>按您的当前科研任务选择专题入口</h2>
+      <h2 data-lang-en>Choose Your Entry Path by Task</h2>
+      <div class="grid-4">
+        <div class="card">
+          <div>
+            <h3 data-lang-zh>核查外部论文或 AI 预印本</h3>
+            <h3 data-lang-en>Audit an External or AI Manuscript</h3>
+            <p data-lang-zh>复算统计 p 值与置信区间、检查表格分组守恒，扫描悬空书目、断裂引用与撤稿文献。</p>
+            <p data-lang-en>Recompute p-values and confidence intervals, check table partitions, and flag uncited bibliography entries, unresolved references, or retracted DOIs.</p>
+          </div>
+          <button type="button" class="card-action" onclick="switchTab('cases')">
+            <span data-lang-zh>查看 721 篇 OpenAI 手稿实测&nbsp;→</span><span data-lang-en>View 721-paper OpenAI math audit&nbsp;→</span>
+          </button>
+        </div>
+        <div class="card">
+          <div>
+            <h3 data-lang-zh>自有 LaTeX / PDF 投稿门禁</h3>
+            <h3 data-lang-en>Gate Your Own LaTeX &amp; PDF Draft</h3>
+            <p data-lang-zh>递归展开多文件 <code>\input</code> 树，核对会刊页数规则，并在隔离子进程中扫描 PDF 的 <code>/Info</code> 与 XMP 元数据是否泄露身份。</p>
+            <p data-lang-en>Expand multi-file \input trees, enforce venue page rules, and scan PDF /Info &amp; XMP metadata in an isolated worker.</p>
+          </div>
+          <button type="button" class="card-action" onclick="switchTab('quickstart')">
+            <span data-lang-zh>查看安装与门禁命令&nbsp;→</span><span data-lang-en>See setup &amp; lint commands&nbsp;→</span>
+          </button>
+        </div>
+        <div class="card">
+          <div>
+            <h3 data-lang-zh>接入 Claude / Codex / Hermes</h3>
+            <h3 data-lang-en>Wire Into MCP &amp; Skill Hosts</h3>
+            <p data-lang-zh>v3.2.0 提供零参数 MCP 入口 <code>academic-research-kernel-mcp</code>，插件不再绑定 Python 3.12。</p>
+            <p data-lang-en>v3.2.0 provides the zero-argument <code>academic-research-kernel-mcp</code> console entry point and removes the plugin’s Python 3.12 pin.</p>
+          </div>
+          <button type="button" class="card-action" onclick="switchTab('quickstart')">
+            <span data-lang-zh>查看并复制五种接入配置&nbsp;→</span><span data-lang-en>Copy host wiring snippets&nbsp;→</span>
+          </button>
+        </div>
+        <div class="card card-muted">
+          <div>
+            <h3 data-lang-zh>浏览器内试跑确定性核验</h3>
+            <h3 data-lang-en>Try Deterministic Checking Live</h3>
+            <p data-lang-zh>无需安装即可在沙盒体验整数样本量百分比相容性判定，并检索全部 24 项 MCP 工具。</p>
+            <p data-lang-en>Test integer numerator/denominator percentage compatibility right in your browser and filter all 24 MCP tools.</p>
+          </div>
+          <button type="button" class="card-action" onclick="switchTab('tools')">
+            <span data-lang-zh>打开交互核验沙盒&nbsp;→</span><span data-lang-en>Open interactive verifier&nbsp;→</span>
+          </button>
+        </div>
+      </div>
+
+      <h2 data-lang-zh>v3.2.0 相比 v3.1.0 简化了哪些环境与接入配置</h2>
+      <h2 data-lang-en>How v3.2.0 Simplifies Environment &amp; Onboarding vs. v3.1.0</h2>
+      <table>
+        <thead>
+          <tr>
+            <th data-lang-zh>对比项目</th><th data-lang-en>Dimension</th>
+            <th data-lang-zh>v3.1.0 原有要求</th><th data-lang-en>v3.1.0 Requirement</th>
+            <th data-lang-zh>v3.2.0 的变更与适用范围</th><th data-lang-en>Changes and scope in v3.2.0</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-lang-zh><strong>插件 Python 版本限制</strong></td><td data-lang-en><strong>Plugin Python pinning</strong></td>
+            <td data-lang-zh><code>mcp.json</code> 硬编码 <code>--python 3.12</code></td><td data-lang-en><code>mcp.json</code> hardcoded <code>--python 3.12</code></td>
+            <td data-lang-zh>插件配置解除版本绑定；发行包支持 Python <code>3.10</code> 至 <code>3.14</code>。</td>
+            <td data-lang-en>The plugin configuration no longer pins Python; the distribution supports Python <code>3.10</code>–<code>3.14</code>.</td>
+          </tr>
+          <tr>
+            <td data-lang-zh><strong>MCP 启动入口与跨平台流</strong></td><td data-lang-en><strong>MCP binary &amp; stdio framing</strong></td>
+            <td data-lang-zh>需传子命令参数 <code>mcp</code>，Windows 文本流易受换行转换影响</td><td data-lang-en>Required <code>mcp</code> subcommand; Windows text pipes risked CRLF corruption</td>
+            <td data-lang-zh>新增零参数入口 <code>academic-research-kernel-mcp</code>，原生支持 Windows 二进制管道/Winsock 与 POSIX 高 fd <code>poll()</code>。</td>
+            <td data-lang-en>Dedicated zero-arg <code>academic-research-kernel-mcp</code> binary with clean Windows binary pipes/Winsock and high-fd POSIX <code>poll()</code>.</td>
+          </tr>
+          <tr>
+            <td data-lang-zh><strong>科学计算依赖与延迟导入</strong></td><td data-lang-en><strong>Dependencies &amp; lazy imports</strong></td>
+            <td data-lang-zh>基础包自动安装 4 项依赖，顶层包未重导出状态库与统计快捷符号</td><td data-lang-en>4 core wheel deps installed automatically; fewer top-level convenience re-exports</td>
+            <td data-lang-zh><code>uv</code> 或 <code>pip</code> 安装四项基础 Python 依赖；无需安装 R 或 TeX 即可运行离线统计核查。顶层包通过 <code>PEP 562</code> 延迟导出，不在导入时加载 <code>scipy</code> 或 <code>statsmodels</code>。</td>
+            <td data-lang-en><code>uv</code> or <code>pip</code> installs four base Python dependencies; offline statistical checks require neither R nor TeX. Top-level <code>PEP 562</code> exports do not eagerly load <code>scipy</code> or <code>statsmodels</code>.</td>
+          </tr>
+          <tr>
+            <td data-lang-zh><strong>密钥配置与跨设备合并</strong></td><td data-lang-en><strong>Keys &amp; portable state</strong></td>
+            <td data-lang-zh>已有 SQLite 状态与 JSON 导出；旧版部分导出缺少跨格式对照所需的摘要。</td><td data-lang-en>SQLite state and JSON exports already existed; some legacy exports lack digests needed for cross-format comparison.</td>
+            <td data-lang-zh>日常离线核查和内存 MCP 无需配置执行签名密钥。签发可跨进程验证的磁盘执行回执时须设 <code>ARK_EXECUTION_KEY_HEX</code>。<code>import-ceg</code> 与 <code>import-decisions</code> 支持导入便携 JSON，写前冲突预检与事务合并机制见架构页签。</td>
+            <td data-lang-en>Offline checks and in-memory MCP need no configured execution key. Set <code>ARK_EXECUTION_KEY_HEX</code> to issue disk-backed execution receipts verifiable across processes. <code>import-ceg</code> and <code>import-decisions</code> accept portable JSON; see the Architecture tab for pre-write conflict preflight and transactional merge guarantees.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- TAB 2: QUICKSTART -->
+    <section id="tab-quickstart" class="panel" role="tabpanel">
+      <h2 data-lang-zh>选择您的终端或智能体宿主一键复制接入配置</h2>
+      <h2 data-lang-en>Select Your Host to Copy Wiring Configuration</h2>
+      <div class="subtabs">
+        <button type="button" class="subtab-btn active" onclick="switchHost('cli', this)">CLI Terminal</button>
+        <button type="button" class="subtab-btn" onclick="switchHost('claude', this)">Claude Code</button>
+        <button type="button" class="subtab-btn" onclick="switchHost('codex', this)">OpenAI Codex</button>
+        <button type="button" class="subtab-btn" onclick="switchHost('cursor', this)">Cursor / mcp.json</button>
+        <button type="button" class="subtab-btn" onclick="switchHost('hermes', this)">Hermes Agent</button>
+      </div>
+      <pre><code id="host-snippet">uv tool install "academic-research-kernel[research]==3.2.0"
+academic-research-kernel doctor --json
+academic-research-kernel verify-work "10.1038/nature14539" --normalize-only
+academic-research-kernel lint-submission ./manuscript/main.tex --venue iclr --phase submission --check-academic-style</code></pre>
+
+      <button type="button" class="btn-outline" onclick="copyText(document.getElementById('host-snippet').textContent, this)">
+        <span data-lang-zh>复制当前配置</span><span data-lang-en>Copy current snippet</span>
+      </button>
+      <h2 data-lang-zh>七项科研工作流技能分流表</h2>
+      <h2 data-lang-en>Seven Task-Oriented Agent Skills</h2>
+      <table>
+        <thead>
+          <tr>
+            <th data-lang-zh>技能目录</th><th data-lang-en>Skill Directory</th>
+            <th data-lang-zh>适用科研对象与边界</th><th data-lang-en>Target Object &amp; Boundary</th>
+            <th data-lang-zh>代表性 CLI / MCP 入口</th><th data-lang-en>Representative CLI / MCP Surface</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>skills/audit-paper</code></td>
+            <td data-lang-zh>核查外部论文的统计重算、表格守恒与复现清单</td>
+            <td data-lang-en>Audit statistics, table conservation, and reproducibility checklists in external papers</td>
+            <td><code>research</code>, <code>table-forensics</code>, <code>academic_recompute_statistics</code></td>
+          </tr>
+          <tr>
+            <td><code>skills/verify-citations</code></td>
+            <td data-lang-zh>通过 Crossref 和 OpenAlex 核对文献标识与元数据；另可追踪 DOI 撤稿状态并定位合法开放获取全文</td>
+            <td data-lang-en>Compare identifiers and metadata across Crossref and OpenAlex, track DOI retractions, or locate legal open-access PDFs</td>
+            <td><code>verify-work</code>, <code>retraction-watch</code>, <code>locate-oa</code></td>
+          </tr>
+          <tr>
+            <td><code>skills/check-submission</code></td>
+            <td data-lang-zh>对自有 LaTeX 和已编译 PDF 核查会刊页数、未引用书目与双盲匿名；另可生成三线表</td>
+            <td data-lang-en>Check your LaTeX and compiled PDF for venue limits, uncited bibliography entries and anonymity; also generate booktabs tables</td>
+            <td><code>lint-submission</code>, <code>sanitize-submission</code>, <code>generate-table</code></td>
+          </tr>
+          <tr>
+            <td><code>skills/audit-peer-review</code></td>
+            <td data-lang-zh>用离线 OpenReview 记录分析分数、词数与同分基线；另可审计配套代码仓</td>
+            <td data-lang-en>Analyze scores, word counts and unanimity baselines from offline OpenReview records; audit companion repositories separately</td>
+            <td><code>openreview-audit</code>, <code>repo-forensics</code></td>
+          </tr>
+          <tr>
+            <td><code>skills/meta-analysis</code></td>
+            <td data-lang-zh>固定效应与 DL 随机效应合并、异质性分解、WLS 元回归、留一法与发表偏倚检验</td>
+            <td data-lang-en>Fixed-effect and DL random-effects pooling, heterogeneity, WLS meta-regression, leave-one-out and publication bias</td>
+            <td><code>meta-analyze</code>, <code>academic_meta_analyze</code></td>
+          </tr>
+          <tr>
+            <td><code>skills/cross-review</code></td>
+            <td data-lang-zh>多模型盲审聚类、错位匿名质询规划与保护少数派证据的绑定哈希汇总</td>
+            <td data-lang-en>Multi-model blind review clustering, anonymous challenge planning, and SHA-bound synthesis</td>
+            <td><code>cross-review</code>, <code>academic_cross_review</code></td>
+          </tr>
+          <tr>
+            <td><code>skills/compute-math</code></td>
+            <td data-lang-zh>探测 CPU/GPU 与已装科学计算库；可选运行基准并生成 ComputeReceipt</td>
+            <td data-lang-en>Probe CPU/GPU and scientific Python libraries; optionally benchmark and emit a ComputeReceipt</td>
+            <td><code>compute-probe</code>, <code>academic_scfabric_hardware_probe</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- TAB 3: ARCHITECTURE -->
+    <section id="tab-architecture" class="panel" role="tabpanel">
+      <h2 data-lang-zh>黑白分层架构图：41 个模块，回归检查覆盖 107 条单向依赖边，无循环</h2>
+      <h2 data-lang-en>Monochrome layered architecture: 41 modules, 107 regression-checked directed edges, no cycles</h2>
+      <div class="diagram-box" data-lang-zh>
+        <img src="assets/architecture.zh-CN.svg" alt="academic-research-kernel v3.2.0 中文黑白架构图" />
+      </div>
+      <div class="diagram-box" data-lang-en>
+        <img src="assets/architecture.svg" alt="academic-research-kernel v3.2.0 Monochrome Architecture Diagram" />
+      </div>
+
+      <p data-lang-zh>图中约 25 ms 指一次历史环境下的顶层包导入耗时，不是 CLI 或 MCP 启动时间。系统在写入 SQLite 前拒绝格式或语义错误的记录，也会拦截纯空白文本、首尾带空白的标识符和预检发现的跨文档冲突。存储异常时，顶层事务直接回滚，嵌套事务回滚至保存点。</p>
+      <p data-lang-en>The diagram’s approximate 25 ms refers to a historical top-level package import measurement, not CLI or MCP startup. Schema, semantic, blank-text, padded-identifier, and cross-document snapshot conflicts caught in preflight reject before the first SQLite write, while storage errors trigger a transaction rollback or, for nested writes, a rollback to the savepoint.</p>
+      <h2 data-lang-zh>v3.2.0 核心状态与隔离契约</h2>
+      <h2 data-lang-en>v3.2.0 Core State &amp; Isolation Invariants</h2>
+      <table>
+        <thead>
+          <tr>
+            <th data-lang-zh>架构组件</th><th data-lang-en>Architectural Layer</th>
+            <th data-lang-zh>确定性保障机制</th><th data-lang-en>Deterministic Guarantee</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>ResearchStateDB</code> (<code>SQLite STRICT + WAL</code>)</td>
+            <td data-lang-zh><code>13</code> 张公开关系表与 <code>14</code> 张 <code>STRICT</code> 导入侧表；<code>application_id = 0x41524B33, user_version = 4</code>。便携 JSON 导入在 <code>BEGIN</code> 前拒绝结构或 Schema 错误。顶层导入用 <code>BEGIN IMMEDIATE</code> 开启事务，写入前核验语义并检查快照冲突。预检拒绝时 <code>total_changes</code> 保持不变。存储出错时，顶层事务用 <code>ROLLBACK</code> 回滚，嵌套事务回滚到相应的 <code>SAVEPOINT</code>。</td>
+            <td data-lang-en><code>13</code> public tables and <code>14</code> <code>STRICT</code> import side tables; <code>application_id = 0x41524B33, user_version = 4</code>. Portable JSON imports reject structural and schema errors before <code>BEGIN</code>. Top-level imports run semantic and snapshot-conflict preflight inside <code>BEGIN IMMEDIATE</code> before writing. Preflight rejection leaves <code>total_changes</code> unchanged. Storage errors trigger <code>ROLLBACK</code> at the top level; nested transactions roll back to their <code>SAVEPOINT</code>.</td>
+          </tr>
+          <tr>
+            <td><code>mcp_server.py</code> (<code>&lt; 700</code> lines)</td>
+            <td data-lang-zh>支持 <code>Content-Length</code> 与 <code>NDJSON</code> 分帧；仅协商版本为 <code>2025-03-26</code> 时接受数组批处理，其他版本返回 <code>-32600</code>。POSIX 使用支持高编号描述符的 <code>poll()</code>，Windows 支持二进制管道及 Winsock。输入帧截断时退出码为 <code>1</code>。</td>
+            <td data-lang-en>Supports <code>Content-Length</code> and <code>NDJSON</code> framing. Array batches are accepted only with negotiated protocol <code>2025-03-26</code>; other versions return <code>-32600</code>. POSIX uses high-descriptor <code>poll()</code>; Windows supports binary pipes and Winsock. Truncated frames cause exit status <code>1</code>.</td>
+          </tr>
+          <tr>
+            <td><code>controlled_read_pdf_pages</code> &amp; <code>controlled_urlopen</code></td>
+            <td data-lang-zh>受控 PDF 读取在有超时及输出上限的 <code>python -I -c</code> 子进程中解析。受控 HTTPS 请求不使用环境代理，连接前固定通过 DNS 解析并检查的公网地址。</td>
+            <td data-lang-en>Controlled PDF reads parse in <code>python -I -c</code> subprocesses with time and output limits. Controlled HTTPS requests disable ambient proxies and connect to checked public addresses pinned from DNS.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- TAB 4: EMPIRICAL CASE STUDIES -->
+    <section id="tab-cases" class="panel" role="tabpanel">
+      <h2 data-lang-zh>真实科研语料实测与可复现基准（点击子专题切换）</h2>
+      <h2 data-lang-en>Empirical Evaluations &amp; Reproducible Receipts (Select Study)</h2>
+      <div class="subtabs">
+        <button type="button" class="subtab-btn active" onclick="switchCase('openai', this)">
+          <span data-lang-zh>案例一：openai/math 721 篇手稿审计</span><span data-lang-en>1. openai/math 721-Manuscript Audit</span>
+        </button>
+        <button type="button" class="subtab-btn" onclick="switchCase('openreview', this)">
+          <span data-lang-zh>案例二：四大顶会七份快照 27.6 万条评审</span><span data-lang-en>2. 276K OpenReview (7 Snapshots)</span>
+        </button>
+        <button type="button" class="subtab-btn" onclick="switchCase('groundtruth', this)">
+          <span data-lang-zh>案例三：30 例真实撤稿与统计回归集</span><span data-lang-en>3. 30-Case Offline Ground Truth</span>
+        </button>
+        <button type="button" class="subtab-btn" onclick="switchCase('ablation', this)">
+          <span data-lang-zh>案例四：60 篇四臂对照与负向发现</span><span data-lang-en>4. 60-Paper 4-Arm Ablation</span>
+        </button>
+      </div>
+
+      <div id="case-openai" class="case-pane">
+        <table>
+          <thead>
+            <tr>
+              <th data-lang-zh>历史审计范围：721 篇 .tex 手稿、373 个结果族、约 277 万行源码</th>
+              <th data-lang-en>Historical audit corpus: 721 .tex manuscripts, 373 result families, ~2.77M TeX lines</th>
+              <th data-lang-zh>实测检出数字与代表性证据</th>
+              <th data-lang-en>Measured Finding &amp; Representative Evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-lang-zh><strong>正文未引用悬空书目</strong> (<code>UNCITED_BIBLIOGRAPHY_ENTRY</code>)</td>
+              <td data-lang-en><strong>Uncited bibliography entries</strong> (<code>UNCITED_BIBLIOGRAPHY_ENTRY</code>)</td>
+              <td data-lang-zh>全集 <code>7,942</code> 条书目定义中，<strong><code>141</code> 篇手稿（<code>19.6%</code>）含 <code>645</code> 条正文从未引用的悬空条目</strong>（该次扫描耗时 <code>86.1 s</code>，<code>microtype[final]</code> 零误报；注：此项测度文末列目未被正文引用，非伪造外部 DOI）。</td>
+              <td data-lang-en>Across <code>7,942</code> bibliography definitions, <strong><code>141</code> papers (<code>19.6%</code>) list <code>645</code> entries never cited in the body</strong> (<code>86.1 s</code> for that run, zero false alarms on <code>microtype[final]</code>; measures unused references rather than fabricated external DOIs).</td>
+            </tr>
+            <tr>
+              <td data-lang-zh><strong>跨文件未解标签与缺漏图件</strong> (<code>UNRESOLVED_REFERENCE</code>, <code>MISSING_INCLUDE</code>)</td>
+              <td data-lang-en><strong>Dangling TeX refs &amp; missing figures</strong> (<code>UNRESOLVED_REFERENCE</code>, <code>MISSING_INCLUDE</code>)</td>
+              <td data-lang-zh>随包检查器在 <code>9</code> 篇手稿中检出 <strong><code>342</code> 处未解标签引用</strong>（拓扑手稿 <code>Finite-generation-for-the-Kn-local-sphere</code> 单篇达 <code>173</code> 处），并检出漏传 <code>figures/*.tikz</code> 的断链缺陷。</td>
+              <td data-lang-en>Shipped linter flags <strong><code>342</code> unresolved <code>\ref</code>/<code>\cref</code> targets</strong> across <code>9</code> papers (up to <code>173</code> in <code>Finite-generation-for-the-Kn-local-sphere</code>) plus omitted <code>figures/*.tikz</code> inclusions.</td>
+            </tr>
+            <tr>
+              <td data-lang-zh><strong>摘要强结论缺位锚点与伴随预印本传染链</strong>（配套语料分析脚本）</td>
+              <td data-lang-en><strong>Unanchored strong claims &amp; companion citation chains</strong> (companion corpus scripts)</td>
+              <td data-lang-zh>配套报告称，未随 wheel 分发的分析脚本在 <strong><code>448</code> 篇手稿（<code>62.1%</code>）</strong>中发现摘要强结论缺少指向正文定理的 <code>\ref</code> 锚点，并在 <strong><code>387</code> 篇（<code>53.7%</code>）</strong>中识别出 <strong><code>593</code> 条</strong>指向同批未审手稿的依赖边。报告另列举两篇依赖同一构造的 K3 曲面 Hodge 猜想手稿。</td>
+              <td data-lang-en>The companion report attributes <strong><code>448</code> abstracts (<code>62.1%</code>)</strong> with strong claims lacking theorem <code>\ref</code> anchors and <strong><code>593</code> companion-preprint dependency edges</strong> across <strong><code>387</code> papers (<code>53.7%</code>)</strong> to scripts not shipped in the wheel. It also discusses two K3 Hodge-conjecture manuscripts that rely on the same construction.</td>
+            </tr>
+            <tr>
+              <td data-lang-zh><strong>形式化陈述缩水与单篇推理断层</strong></td>
+              <td data-lang-en><strong>Formalization scope gaps &amp; documented proof faults</strong></td>
+              <td data-lang-zh>配套报告按 <code>lean/formalization.yaml</code> 统计映射到主结论的独立手稿为 <code>175/721</code>（<code>24.3%</code>），<code>245</code> 份说明文档中有 <code>46</code> 份明文标注核心条款 <code>not included</code>（如第 <code>378</code> 族 ETH 指数因子缩水为 <code>(log log n)^2</code>、第 <code>195</code> 族遗漏“不含小 CM 模”使 <code>C[[x,y,z]]</code> 即可平凡满足）；单篇复核另记录 <code>IMO25_P6</code> 上下界倒置、<code>erdos-1051</code> 求和常数漏乘项数、<code>erdos-397</code> 有限化及 <code>erdos-897</code> 循环引理。完整说明见 <a href="case-studies.zh-CN.md">实测案例分页</a>。</td>
+              <td data-lang-en>The companion report finds that <code>lean/formalization.yaml</code> maps main-result formalizations to <code>175/721</code> distinct papers (<code>24.3%</code>), and <code>46/245</code> scope docs explicitly note clauses <code>not included</code> (e.g., Family <code>378</code> proving a weaker <code>(log log n)^2</code> factor; Family <code>195</code> omitting non-existence of small CM modules so <code>C[[x,y,z]]</code> trivially satisfies it), alongside targeted proof-gap records on <code>IMO25_P6</code>, <code>erdos-1051</code>, <code>erdos-397</code>, and <code>erdos-897</code>. Full details in <a href="case-studies.md">Case Studies</a>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="case-openreview" class="case-pane" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th><span data-lang-zh>快照与主比较队列</span><span data-lang-en>Snapshot &amp; primary cohort</span></th>
+              <th><span data-lang-zh>有分论文</span><span data-lang-en>Scored Papers</span></th>
+              <th><span data-lang-zh>官方正分评审</span><span data-lang-en>Official Reviews</span></th>
+              <th><span data-lang-zh>评分量表与均分</span><span data-lang-en>Scale &amp; Mean</span></th>
+              <th><span data-lang-zh>词数中位数</span><span data-lang-en>Median Words</span></th>
+              <th><span data-lang-zh>全员同分率、独立基线及超额率</span><span data-lang-en>Unanimous Rate (<code>i.i.d.</code> Base; Excess)</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>ICLR 2026</strong> <span data-lang-zh>公开主队列 <code>19,814</code>；全镜像 <code>22,748</code></span><span data-lang-en>public primary cohort <code>19,814</code>; mirror <code>22,748</code></span></td><td>19,454</td><td>74,540 (<code>3.83</code>)</td><td><code>4.26</code> (<code>2,4,6,8,10</code>)</td><td><code>391</code></td><td><strong>8.13%</strong> (base <code>5.07%</code>; <code>+3.06 pp</code>)</td></tr>
+            <tr><td><strong>ICLR 2027</strong> <span data-lang-zh>答辩后；主队列 <code>42,762</code></span><span data-lang-en>post-rebuttal; primary cohort <code>42,762</code></span></td><td>40,777</td><td>126,407 (<code>3.10</code>)</td><td><code>2.22</code> (<code>1–4</code> int)</td><td><code>429</code></td><td><strong>25.92%</strong> (base <code>13.84%</code>; <code>+12.08 pp</code>)</td></tr>
+            <tr><td><strong>ICML 2026</strong> <span data-lang-zh>主轨公开录用</span><span data-lang-en>main-track accepted</span></td><td>6,341</td><td>24,378 (<code>3.84</code>)</td><td><code>4.15</code> (<code>1–6</code> int)</td><td><code>345</code></td><td><strong>16.53%</strong> (base <code>12.35%</code>; <code>+4.18 pp</code>)</td></tr>
+            <tr><td><strong>NeurIPS 2025</strong> <span data-lang-zh>主轨录用；全镜像 <code>6,212</code></span><span data-lang-en>main-track accepted; mirror <code>6,212</code></span></td><td>5,275</td><td>21,301 (<code>4.04</code>)</td><td><code>4.34</code> (<code>1–6</code> int)</td><td><code>389</code></td><td><strong>14.01%</strong> (base <code>8.97%</code>; <code>+5.04 pp</code>)</td></tr>
+            <tr><td><strong>NeurIPS 2026</strong> <span data-lang-zh>主轨录用 <code>7,898</code>；全镜像 <code>9,390</code></span><span data-lang-en>main-track accepted <code>7,898</code>; mirror <code>9,390</code></span></td><td>7,897</td><td>24,709 (<code>3.13</code>)</td><td><code>4.22</code> (<code>1–6</code> int)</td><td><strong><code>494</code></strong></td><td><strong>22.43%</strong> (base <code>17.30%</code>; <code>+5.13 pp</code>)</td></tr>
+            <tr><td><strong>COLM 2025</strong> <span data-lang-zh>主轨海报录用</span><span data-lang-en>main-track accepted posters</span></td><td>418</td><td>1,586 (<code>3.79</code>)</td><td><code>6.50</code> (<code>1–10</code> int)</td><td><code>—</code></td><td><strong>7.89%</strong> (base <code>5.46%</code>; <code>+2.43 pp</code>)</td></tr>
+            <tr><td><strong>COLM 2026</strong> <span data-lang-zh>主轨录用；为 2025 年的 <code>2.05</code> 倍</span><span data-lang-en>main-track accepted; <code>2.05×</code> 2025</span></td><td>856</td><td>3,193 (<code>3.73</code>)</td><td><code>6.27</code> (<code>1–10</code> int)</td><td><code>408</code></td><td><strong>9.81%</strong> (base <code>6.80%</code>; <code>+3.01 pp</code>)</td></tr>
+          </tbody>
+        </table>
+        <p data-lang-zh>主比较口径合计 <strong><code>83,364</code> 篇去重投稿（全镜像 <code>88,727</code> 篇）、<code>81,018</code> 篇有分论文、<code>276,114</code> 条官方正分评审</strong>（收据：<a href="benchmarks/peer-review-forensics-2025-2027-v2.json"><code>peer-review-forensics-2025-2027-v2.json</code></a>）。<strong><code>NeurIPS 2026</code> 公开镜像全量为 <code>9,390</code> 篇，分属三条赛道的六个子队列（<code>7,898 + 971 + 137 + 294 + 58 + 32 == 9,390</code>，共 <code>29,480</code> 条评审）</strong>：主轨录用词数中位数较 2025 年跃升 <code>+27.0%</code> 至 <code>494</code> 词，净超额同分率相近（<code>+5.13 pp</code> 对 <code>+5.04 pp</code>）；<code>Evaluations &amp; Datasets</code> 录用有分 <code>970</code> 篇（均分 <code>4.38</code>，中位 <code>507</code> 词）；<code>Position</code> 轨按 <code>1–5</code> 分 <code>agreement</code> 量表审计（录用 <code>137</code> 篇均分 <code>3.80</code>，公开拒稿 <code>32</code> 篇均分 <code>3.57</code>）；主轨公开拒稿 <code>294</code> 篇超额同分率达 <code>+11.79 pp</code>。<code>ICLR 2026</code> 五类主题词提及率由 Oral <code>48.2%</code> 单调升至桌拒 <code>63.6%</code>。</p>
+        <p data-lang-en>Covers <strong><code>83,364</code> primary-cohort papers (<code>88,727</code> full-mirror unique), <code>81,018</code> scored papers, and <code>276,114</code> positive official reviews</strong> (<a href="benchmarks/peer-review-forensics-2025-2027-v2.json"><code>peer-review-forensics-2025-2027-v2.json</code></a>). <strong>Full <code>NeurIPS 2026</code> public-mirror partition across 6 cohorts (<code>7,898 + 971 + 137 + 294 + 58 + 32 == 9,390</code> papers, <code>29,480</code> reviews)</strong>: main-track median review length rose <code>+27.0%</code> to <code>494</code> words while net excess unanimity was similar (<code>+5.13 pp</code> vs. <code>+5.04 pp</code> in 2025); <code>Evaluations &amp; Datasets</code> accepted <code>970</code> scored papers (mean <code>4.38</code>, median <code>507</code> words); <code>Position</code> track uses a <code>1–5</code> <code>agreement</code> scale (<code>137</code> accepted at mean <code>3.80</code>, <code>32</code> public opt-in rejections at <code>3.57</code>); public main-track rejections (<code>294</code>) reach <code>+11.79 pp</code> excess unanimity. <code>ICLR 2026</code> topic-term prevalence rises monotonically from Oral (<code>48.2%</code>) to Desk Reject (<code>63.6%</code>).</p>
+        <p data-lang-zh>快照固定在 <code>50246193d6c542a110ea0e681d51fc5823277f7c</code> 与 <code>df0e4f2ffd81a8c4df478628ddbf9af2152c8d26</code>。公开镜像不含未公开投稿；主轨公开拒稿并非全部拒稿的代表样本。主题词统计来自<a href="benchmarks/iclr2026-openreview-incidence-receipt.json">独立的 ICLR 2026 收据</a>，不以主表评分队列为分母。</p>
+        <p data-lang-en>The mirrors are pinned to <code>50246193d6c542a110ea0e681d51fc5823277f7c</code> and <code>df0e4f2ffd81a8c4df478628ddbf9af2152c8d26</code>. The public mirror omits nonpublic submissions; public main-track rejections are not a representative sample of all rejections. Topic prevalence comes from a <a href="benchmarks/iclr2026-openreview-incidence-receipt.json">separate ICLR 2026 receipt</a> and uses a different denominator from the scoring table.</p>
+      </div>
+
+      <div id="case-groundtruth" class="case-pane" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th data-lang-zh>回归分轨（共 30 例离线真值）</th><th data-lang-en>Offline Ground-Truth Track (n = 30)</th>
+              <th>TP / TN / FP / FN</th>
+              <th data-lang-zh>已知边界披露</th><th data-lang-en>Disclosed Boundary</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-lang-zh>书目真实性与撤稿快照（<code>n = 16</code>）</td><td data-lang-en>Bibliographic &amp; Retraction Snapshots (<code>n = 16</code>)</td>
+              <td><strong>10 / 6 / 0 / 0</strong></td>
+              <td data-lang-zh>8 篇真实撤稿名作 + 2 个虚构 DOI + 6 篇正常文献全部精确判定。</td>
+              <td data-lang-en>100% precision and recall across 8 landmark retractions, 2 fabricated DOIs, and 6 clean controls.</td>
+            </tr>
+            <tr>
+              <td data-lang-zh>Nuijten/Bakker 已发表统计观测与门禁（<code>n = 14</code>）</td><td data-lang-en>Published Statistical Errors &amp; Gates (<code>n = 14</code>)</td>
+              <td><strong>8 / 5 / 1 / 0</strong></td>
+              <td data-lang-zh><a href="benchmarks/real-world-audit-benchmark-v1.json">冻结的离线评测</a>仅按统计量点值核对。唯一假阳性为 <code>S14</code>：<code>t(15)=2.3, p=.033</code>。当前区间接口保留 <code>point_consistent=false</code>。当按一位小数复核 <code>[2.25, 2.35)</code> 时，返回 <code>interval_consistent=true</code>。</td>
+              <td data-lang-en>The <a href="benchmarks/real-world-audit-benchmark-v1.json">frozen offline evaluation</a> used point statistics. Its sole false positive was <code>S14</code>: <code>t(15)=2.3, p=.033</code>. With the original one-decimal statistic supplied, the current API keeps <code>point_consistent=false</code> and returns <code>interval_consistent=true</code> over <code>[2.25, 2.35)</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="case-ablation" class="case-pane" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th><span data-lang-zh>实验组：60 篇外部论文、120 项配对论断</span><span data-lang-en>Arm (60 External Papers / 120 Paired Claims)</span></th>
+              <th><span data-lang-zh>论断准确率</span><span data-lang-en>Claim Accuracy</span></th>
+              <th><span data-lang-zh>S1 统计分层</span><span data-lang-en>S1 Statistical Stratum</span></th>
+              <th><span data-lang-zh>完成核查的论文</span><span data-lang-en>Completed Papers</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Arm-A</strong> <span data-lang-zh>自由文本问答</span><span data-lang-en>Free-text LLM QA</span></td><td><code>116/120</code> (<code>96.67%</code>)</td><td><code>28/30</code> <span data-lang-zh>漏判 1 项</span><span data-lang-en>1 missed defect</span></td><td><code>60/60</code></td></tr>
+            <tr><td><strong>Arm-B</strong> <span data-lang-zh>仅约束严格 JSON Schema</span><span data-lang-en>Strict JSON Schema only</span></td><td><code>113/120</code> (<code>94.17%</code>)</td><td><code>27/30</code> <span data-lang-zh>漏判 1 项，误拒 2 项</span><span data-lang-en>1 missed, 2 false rejections</span></td><td><code>60/60</code></td></tr>
+            <tr><td><strong>Arm-C</strong> <span data-lang-zh>无状态 ARK 工具，不启用数据库门禁</span><span data-lang-en>Stateless ARK tools, no DB gate</span></td><td><code>115/120</code> (<code>95.83%</code>)</td><td><strong><code>29/30</code> <span data-lang-zh>未漏判</span><span data-lang-en>0 missed defects</span></strong></td><td><code>60/60</code></td></tr>
+            <tr><td><strong>Arm-D</strong> <span data-lang-zh>v3.0 完整 ARK，启用 SQLite 硬门禁</span><span data-lang-en>Full v3.0 ARK + SQLite hard gate</span></td><td><code>111/120</code> (<code>92.50%</code>)</td><td><code>28/30</code></td><td><code>58/60</code></td></tr>
+          </tbody>
+        </table>
+        <p data-lang-zh><a href="case-studies.zh-CN.md">配套外部评测</a>报告 <code>Arm-C</code> 在 S1 统计分层中无漏判。随包收据未包含该评测的逐条结果。旧版 <code>0.60</code> 标题相似度阈值与事务门禁的组合在 <code>Arm-D</code> 阻止了两篇论文的正确反驳。当前内核先比较正规化标题；若标题不同，词项 Jaccard 至少为 <code>0.85</code> 则返回 <code>uncheckable</code>，低于该阈值则返回 <code>mismatch</code>。</p>
+        <p data-lang-en>The <a href="case-studies.md">companion external evaluation</a> reports no missed defects for <code>Arm-C</code> in the S1 statistical stratum. Its individual results are not included in the shipped receipts. In <code>Arm-D</code>, the legacy <code>0.60</code> title threshold and the transaction gate blocked correct refutations for two papers. The current kernel compares normalized titles first. Non-exact titles with word-token Jaccard at least <code>0.85</code> return <code>uncheckable</code>; below that threshold they return <code>mismatch</code>.</p>
+      </div>
+    </section>
+
+    <!-- TAB 5: INTERACTIVE EXPLORER & 24 TOOLS -->
+    <section id="tab-tools" class="panel" role="tabpanel">
+      <div class="sandbox">
+        <h2 style="margin-top:0;" data-lang-zh>离线交互沙盒：整数样本量百分比相容性（GRIM）实时检验</h2>
+        <h2 style="margin-top:0;" data-lang-en>Interactive Sandbox: Integer Sample-Size Percentage Check (GRIM)</h2>
+        <div class="form-row">
+          <label>
+            <span data-lang-zh>样本量分母（N）</span><span data-lang-en>Sample Size (N)</span>
+            <input type="text" inputmode="numeric" id="grim-n" value="28" autocomplete="off" spellcheck="false" oninput="runGrim()" />
+          </label>
+          <label>
+            <span data-lang-zh>论文报告百分比（%）</span><span data-lang-en>Reported Percentage (%)</span>
+            <input type="text" inputmode="decimal" id="grim-pct" value="51.2" autocomplete="off" spellcheck="false" oninput="runGrim()" />
+          </label>
+          <label>
+            <span data-lang-zh>报告小数位数</span><span data-lang-en>Reported Decimals</span>
+            <input type="text" inputmode="numeric" id="grim-dec" value="1" autocomplete="off" spellcheck="false" oninput="runGrim()" />
+          </label>
+        </div>
+        <p data-lang-zh>报告值不带百分号，所选小数位数须与报告值完全一致，末尾的零也计入位数。若使用科学计数法，位数按指数换算，例如 <code>1250e-2</code> 对应两位小数。</p>
+        <p data-lang-en>Enter the reported percentage without a percent sign. Select the exact decimal count, including trailing zeros and the effect of any exponent; for example, <code>1250e-2</code> has two decimal places.</p>
+        <div id="grim-verdict" class="verdict-box" aria-live="polite"></div>
+        <pre style="margin-bottom:0;"><code id="grim-cmd"></code></pre>
+      </div>
+
+      <h2 data-lang-zh>全部 24 项 stdio MCP 工具检索表</h2>
+      <h2 data-lang-en>All 24 stdio MCP Tools Explorer</h2>
+      <div class="filter-bar">
+        <input type="text" id="tool-search" placeholder="按工具名称或关键词筛选，例如 ceg、latex" oninput="filterTools()" />
+        <select id="tool-cat" onchange="filterTools()">
+          <option value="all" data-en="All Categories (24)" data-zh="全部分类（24）">全部分类（24）</option>
+          <option value="state" data-en="State, CEG &amp; Decision Log (13)" data-zh="状态、证据图与决策账本（13）">状态、证据图与决策账本（13）</option>
+          <option value="quant" data-en="Statistics, Tables &amp; Meta-Analysis (4)" data-zh="统计、表格与荟萃分析（4）">统计、表格与荟萃分析（4）</option>
+          <option value="bib" data-en="Citations, OpenReview &amp; Retractions (3)" data-zh="引文、公开审稿与撤稿（3）">引文、公开审稿与撤稿（3）</option>
+          <option value="gate" data-en="Submission Gates, Cross-Review &amp; Compute (4)" data-zh="投稿检查、交叉审议与计算（4）">投稿检查、交叉审议与计算（4）</option>
+        </select>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th><span data-lang-zh>MCP 工具名称</span><span data-lang-en>MCP Tool Name</span></th>
+            <th data-lang-zh>分类</th><th data-lang-en>Category</th>
+            <th data-lang-zh>确定性职责说明</th><th data-lang-en>Deterministic Contract</th>
+          </tr>
+        </thead>
+        <tbody id="tools-tbody"></tbody>
+      </table>
+    </section>
+
+    <footer>
+      <div>
+        <span data-lang-zh>作者：Junfu Shi (SJF, <code>xngg1021</code>) · 许可证：<a href="../LICENSE">Source Lineage License 1.0</a></span>
+        <span data-lang-en>Author: Junfu Shi (SJF, <code>xngg1021</code>) · License: <a href="../LICENSE">Source Lineage License 1.0</a></span>
+      </div>
+      <div>Python 3.10–3.14 · SQLite STRICT + WAL · 24 MCP Tools · 26 JSON Schemas</div>
+    </footer>
+  </div>
+
+  <script>
+    const HOST_SNIPPETS = {
+      cli: `uv tool install "academic-research-kernel[research]==3.2.0"\nacademic-research-kernel doctor --json\nacademic-research-kernel verify-work "10.1038/nature14539" --normalize-only\nacademic-research-kernel lint-submission ./manuscript/main.tex --venue iclr --phase submission --check-academic-style`,
+      claude: `# Ephemeral launch via uvx (zero manual venv management)\nclaude mcp add academic-research-kernel -- uvx --from "academic-research-kernel[research]==3.2.0" academic-research-kernel-mcp\n\n# Or wire to an installed binary\nclaude mcp add academic-research-kernel -- academic-research-kernel-mcp`,
+      codex: `codex mcp add academic-research-kernel -- uvx --from "academic-research-kernel[research]==3.2.0" academic-research-kernel-mcp`,
+      cursor: `{\n  "mcpServers": {\n    "academic-research-kernel": {\n      "command": "academic-research-kernel-mcp",\n      "args": []\n    }\n  }\n}`,
+      hermes: `hermes plugins install xngg1021/academic-research-kernel --no-enable\nhermes plugins enable academic-skills`
+    };
+
+    const TOOLS = [
+      [1, "research_state_ingest", "state", "批量写入研究工件与派生边，默认使用原子事务", "Batch ingestion of research artifacts and lineage edges; atomic by default"],
+      [2, "research_artifact_ingest", "state", "入库单个研究工件或 v2.4 信封，可只预检不入库", "Ingest one research artifact or v2.4 envelope; supports dry runs"],
+      [3, "research_artifact_validate", "state", "只读校验工件或 v2.4 信封的 Schema 与类型约束", "Read-only schema and kind validation of an artifact or v2.4 envelope"],
+      [4, "research_receipt_verify", "state", "核验工件或 ReceiptRef 的规范 SHA-256 摘要及关联完整性", "Verify canonical SHA-256 and claim/lineage integrity for a payload or ReceiptRef"],
+      [5, "research_object_resolve", "state", "按五态规则比对学术作品的元数据", "Compare scholarly work metadata using the five-state identity resolver"],
+      [6, "research_lineage_trace", "state", "从 SQLite 或内联谱系图追溯工件祖先", "Trace artifact ancestors from SQLite or an inline lineage graph"],
+      [7, "claim_evidence_add", "state", "登记不可变论断及支持或反驳它的证据锚点", "Register immutable claims and supporting or contradicting artifact anchors"],
+      [8, "claim_evidence_validate", "state", "校验论断证据图谱的 Schema 与证据锚点规则", "Check CEG schema and evidence-anchor rules"],
+      [9, "claim_evidence_trace", "state", "从 SQLite 或内联图谱导出或追溯论断的证据支持与争议状态", "Export or trace claim support and contestation from SQLite or an inline graph"],
+      [10, "decision_record", "state", "以只追加方式记录决策或阴性结果，并检查依据约束", "Append a decision or negative result and enforce basis rules"],
+      [11, "decision_transition", "state", "状态为 active、pruned 和 reopened。以 superseded 为由转入 pruned 时，须提供 superseded_by_id", "States: active, pruned, reopened. Pruning with reason superseded requires superseded_by_id"],
+      [12, "decision_ledger_validate", "state", "校验决策账本收据的 Schema 与语义约束", "Validate a decision-ledger receipt against schema and semantic rules"],
+      [13, "decision_trace", "state", "从 SQLite 或内联账本读取决策及按时间排列的事件", "Read an immutable decision and its chronological events from SQLite or an inline ledger"],
+      [14, "academic_recompute_statistics", "quant", "复算 t/F/χ²/z 的 p 值并核查舍入相容性，也支持效应量与置信区间，以及标准差上界、自由度与功效分析", "Recompute t/F/chi-square/z p-values and check rounding consistency; also handles effect sizes, CI, SD bounds, df and power"],
+      [15, "academic_check_percentage", "quant", "核对整数计数与报告百分数是否相容；未给分母时尝试反推", "Check whether an integer count is compatible with a reported percentage; infer the denominator when omitted"],
+      [16, "academic_table_forensics", "quant", "核查分组样本守恒、消融常数偏移及存储与带宽界限", "Check partition conservation, constant ablation offsets, and storage/bandwidth bounds"],
+      [17, "academic_meta_analyze", "quant", "固定效应与 DL 随机效应合并，支持元回归、留一法与发表偏倚检查", "Fixed/DL random-effects pooling, meta-regression, leave-one-out and Egger/trim-and-fill"],
+      [18, "academic_verify_source", "bib", "规范化 DOI、arXiv 等标识符，或比对 Crossref 与 OpenAlex 书目记录", "Normalize DOI, arXiv, PMID or OpenAlex IDs, or compare Crossref and OpenAlex records"],
+      [19, "academic_openreview_audit", "bib", "审计 OpenReview 论坛记录或会议镜像的评分分布；也可联网读取指定论坛", "Audit OpenReview notes or venue mirrors and rating distributions; can fetch a forum by ID"],
+      [20, "academic_retraction_watch", "bib", "用 SQLite 追踪 DOI 撤稿与更正增量，按 CAS 规则处理更新顺序", "Track DOI retraction and correction deltas in SQLite with CAS ordering"],
+      [21, "academic_double_blind_sanitize", "gate", "扫描手稿文件或目录中的匿名泄露，并脱敏输出；PDF 解析使用隔离子进程", "Scan manuscript files or directories for double-blind leaks and redact output; PDF parsing runs in an isolated process"],
+      [22, "academic_pre_submission_lint", "gate", "检查多文件 LaTeX 的缺失引用、页数与匿名问题；可启用未引用书目和论断锚点检查", "Check multi-file LaTeX for unresolved references, venue page limits and anonymity leaks; uncited bibliography and CEG checks are optional"],
+      [23, "academic_scfabric_hardware_probe", "gate", "探测 CPU/GPU 与科学计算库版本，可选运行基准并生成 ComputeReceipt", "Probe CPU/GPU and numerical libraries, with an optional ComputeReceipt benchmark"],
+      [24, "academic_cross_review", "gate", "多模型盲审聚类，规划匿名质询并生成保护少数意见的汇总", "Cluster blind multi-model reviews, plan anonymous challenges and synthesize with minority-evidence protection"]
+    ];
+
+    let currentLang = "zh";
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.body.classList.toggle("lang-en", lang === "en");
+      document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+      document.getElementById("btn-zh").classList.toggle("active", lang === "zh");
+      document.getElementById("btn-en").classList.toggle("active", lang === "en");
+      document.getElementById("tool-search").placeholder = lang === "en"
+        ? "Filter by tool name or keyword, e.g. ceg or latex"
+        : "按工具名称或关键词筛选，例如 ceg、latex";
+      for (const option of document.getElementById("tool-cat").options) {
+        option.textContent = option.dataset[lang];
+      }
+      runGrim();
+      filterTools();
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.setAttribute("aria-selected", btn.dataset.tab === name ? "true" : "false");
+      });
+      document.querySelectorAll(".panel").forEach(p => {
+        p.classList.toggle("active", p.id === "tab-" + name);
+      });
+      if (history.replaceState) {
+        history.replaceState(null, "", "#" + name);
+      }
+    }
+
+    function switchHost(key, btn) {
+      btn.parentElement.querySelectorAll(".subtab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("host-snippet").textContent = HOST_SNIPPETS[key];
+    }
+
+    function switchCase(key, btn) {
+      btn.parentElement.querySelectorAll(".subtab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".case-pane").forEach(p => {
+        p.style.display = p.id === "case-" + key ? "block" : "none";
+      });
+    }
+
+    async function copyText(txt, btn) {
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      try {
+        await navigator.clipboard.writeText(txt);
+        btn.textContent = currentLang === "en" ? "Copied" : "已复制";
+      } catch {
+        btn.textContent = currentLang === "en" ? "Select and copy manually" : "请选择文本并手动复制";
+      }
+      setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 1800);
+    }
+
+    // Match the kernel's ASCII decimal grammar and Python str.strip whitespace.
+    function grimDecimal(raw) {
+      const literal = raw.replace(/^[\p{White_Space}\u001c-\u001f]+|[\p{White_Space}\u001c-\u001f]+$/gu, "");
+      const m = /^([+-]?)(?:([0-9]+)(?:\.([0-9]*))?|\.([0-9]+))(?:[eE]([+-]?[0-9]+))?$/.exec(literal);
+      if (!m) return null;
+      const frac = m[3] ?? m[4] ?? "";
+      const digits = ((m[2] ?? "") + frac).replace(/^0+/, "");
+      const exponent = BigInt(m[5] ?? "0") - BigInt(frac.length);
+      // Representable exponent bounds of the kernel's 64-bit Decimal.
+      const adjusted = exponent + BigInt(Math.max(0, digits.length - 1));
+      if (exponent < -1999999999999999997n || adjusted > 999999999999999999n) return null;
+      return { literal, negative: m[1] === "-", digits, exponent };
+    }
+
+    function grimInteger(raw, min, max) {
+      const v = grimDecimal(raw);
+      if (!v || (v.negative && v.digits)) return null;
+      if (!v.digits) return min === 0n ? 0n : null;
+      const significand = v.digits.replace(/0+$/, "");
+      const exponent = v.exponent + BigInt(v.digits.length - significand.length);
+      if (exponent < 0n || BigInt(significand.length) + exponent > BigInt(String(max).length)) return null;
+      const value = BigInt(significand) * 10n ** exponent;
+      return value >= min && value <= max ? value : null;
+    }
+
+    function runGrim() {
+      const box = document.getElementById("grim-verdict");
+      const cmd = document.getElementById("grim-cmd");
+      const en = currentLang === "en";
+      const invalid = (english, chinese) => {
+        box.textContent = en ? `INVALID INPUT: ${english}` : `输入无效：${chinese}`;
+        cmd.textContent = "";
+      };
+      const n = grimInteger(document.getElementById("grim-n").value, 1n, BigInt(Number.MAX_SAFE_INTEGER));
+      if (n === null) return invalid("N must be an integer from 1 to 9,007,199,254,740,991 in this demo.", "此演示要求样本量 N 为 1 至 9,007,199,254,740,991 之间的整数。");
+      const dec = grimInteger(document.getElementById("grim-dec").value, 0n, 10000n);
+      if (dec === null) return invalid("Reported decimals must be an integer from 0 to 10,000.", "报告小数位数必须是 0 至 10,000 之间的整数。");
+      const rawPct = document.getElementById("grim-pct").value;
+      const pct = grimDecimal(rawPct);
+      if (!pct) return invalid("Enter a finite decimal percentage without a % sign; scientific notation is allowed.", "请输入有限十进制百分数，不带百分号；可用科学计数法。");
+      const literalDecimals = pct.exponent < 0n ? -pct.exponent : 0n;
+      if (literalDecimals !== dec) return invalid(
+        "The reported literal must match the selected decimal count exactly, including trailing zeros and the effect of any exponent.",
+        "报告值的小数位数必须与所选位数完全一致；位数按指数换算，并计入末尾的零。"
+      );
+      // Exact scaled integer: no binary floating-point conversion of the report.
+      const shift = pct.exponent + dec;
+      const rangeError = () => invalid("The reported percentage must be between 0 and 100 inclusive.", "报告百分数必须在 0 至 100 之间，含两端。");
+      if (pct.digits && (pct.negative || BigInt(pct.digits.length) + shift > dec + 3n)) return rangeError();
+      const scale = 10n ** dec;
+      const scaled = pct.digits ? BigInt(pct.digits) * 10n ** shift : 0n;
+      if (scaled > 100n * scale) return rangeError();
+
+      // Solve the same half-open interval as check_percentage by cross multiplication.
+      // BigInt division truncates toward zero, which is ceiling for negative numerators.
+      const denom = 200n * scale;
+      const lower = (2n * scaled - 1n) * n;
+      const upper = (2n * scaled + 1n) * n;
+      const ceilDiv = x => x <= 0n ? x / denom : (x + denom - 1n) / denom;
+      const first = ceilDiv(lower);
+      const last = ceilDiv(upper) - 1n;
+      const kLo = first < 0n ? 0n : first;
+      const kHi = last > n ? n : last;
+      const target = 2n * scaled * n;
+      const floor = target / denom;
+      const remainder = target % denom;
+      const consistent = kLo <= kHi;
+      // Within the interval choose the closest witness, preferring the lower one on ties.
+      const nearest = floor + (2n * remainder >= denom ? 1n : 0n);
+      const best = floor + (2n * remainder > denom ? 1n : 0n);
+      const k = consistent ? (best < kLo ? kLo : best > kHi ? kHi : best) : nearest;
+      if (consistent) {
+        box.innerHTML = en
+          ? `<strong>CONSISTENT</strong>: <code>k = ${k}</code> out of <code>N = ${n}</code> rounds to the reported <code>${pct.literal}%</code> at ${dec} decimal places.`
+          : `<strong>数学相容（CONSISTENT）</strong>：样本量为 <code>N = ${n}</code> 时，整数分子 <code>k = ${k}</code> 对应的百分数按 ${dec} 位小数四舍五入后与报告值 <code>${pct.literal}%</code> 一致。`;
+      } else {
+        box.innerHTML = en
+          ? `<strong>IMPOSSIBLE INTEGER FRACTION</strong>: No integer numerator for <code>N = ${n}</code> rounds to the reported <code>${pct.literal}%</code> at ${dec} decimal places. The request checks the closest numerator, <code>k = ${k}</code>.`
+          : `<strong>整数分子不相容（INCONSISTENT）</strong>：样本量为 <code>N = ${n}</code> 时，没有整数分子对应的百分数能按 ${dec} 位小数四舍五入成报告值 <code>${pct.literal}%</code>。下方请求核验最接近的分子 <code>k = ${k}</code>。`;
+      }
+      cmd.textContent = `# MCP tool: academic_check_percentage\n` + JSON.stringify({
+        tool: "academic_check_percentage",
+        arguments: { count: Number(k), percent: rawPct, sample_size: Number(n), decimals: Number(dec) }
+      });
+    }
+
+    function filterTools() {
+      const q = (document.getElementById("tool-search").value || "").toLowerCase().trim();
+      const cat = document.getElementById("tool-cat").value;
+      const catLabels = {
+        state: currentLang === "en" ? "State & CEG" : "状态与证据关联",
+        quant: currentLang === "en" ? "Stats & Meta" : "统计与荟萃",
+        bib: currentLang === "en" ? "Citations & Peer Review" : "引文与公开审稿",
+        gate: currentLang === "en" ? "Gates & Deliberation" : "投稿门禁与审议"
+      };
+      const tbody = document.getElementById("tools-tbody");
+      tbody.innerHTML = TOOLS.filter(t => {
+        if (cat !== "all" && t[2] !== cat) return false;
+        if (!q) return true;
+        return t[1].toLowerCase().includes(q) || t[3].toLowerCase().includes(q) || t[4].toLowerCase().includes(q);
+      }).map(t => (
+        `<tr><td>${t[0]}</td><td><code>${t[1]}</code></td><td>${catLabels[t[2]]}</td><td>${currentLang === "en" ? t[4] : t[3]}</td></tr>`
+      )).join("");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const h = (location.hash || "").replace("#", "");
+      if (["overview", "quickstart", "architecture", "cases", "tools"].includes(h)) {
+        switchTab(h);
+      }
+      runGrim();
+      filterTools();
+    });
+  </script>
+</body>
+</html>

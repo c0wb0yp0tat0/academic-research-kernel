@@ -9,13 +9,14 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import re
 from typing import Any, Iterable, Optional, Sequence
 from urllib.parse import quote
 from urllib.request import Request
 
 from ._stdlib import freeze, normalize_doi, safe_path
 from .research.sources import controlled_urlopen
-from .state_db import ResearchStateDB, canonical_literature_watch_key
+from .state_db import ResearchStateDB, _key_text, _validated_doi, _watch_key, canonical_literature_watch_key
 
 OPENALEX_BASE = "https://api.openalex.org"
 CROSSREF_BASE = "https://api.crossref.org/v1"
@@ -32,15 +33,34 @@ RETRACTION_UPDATE_TYPES: frozenset[str] = frozenset({
 })
 
 
+def validate_retraction_dois(dois: Iterable[str]) -> list[str]:
+    """Validate the complete raw batch before opening SQLite or contacting a provider."""
+    if isinstance(dois, (str, bytes)) or not isinstance(dois, Iterable):
+        raise ValueError("dois must be an iterable of DOI strings")
+    return [_watch_key("retraction", raw) for raw in dois]
+
+
+def _watch_text(value: Any, field: str) -> str:
+    if not isinstance(value, str) or re.search(r"[\x00\ud800-\udfff]", value):
+        raise ValueError(f"{field} must be a string without NUL or surrogate code points")
+    return value
+
+
 def load_watchlist(path: str | Path) -> dict[str, list[str]]:
     p = safe_path(path)
     data = json.loads(p.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("Watchlist must be a JSON object")
-    dois = [normalize_doi(d) for d in (data.get("dois") or []) if str(d).strip()]
-    topics = [str(t).strip() for t in (data.get("topics") or []) if str(t).strip()]
-    authors = [str(a).strip() for a in (data.get("authors") or []) if str(a).strip()]
-    return {"dois": dois, "topics": topics, "authors": authors}
+    result = {}
+    for field in ("dois", "topics", "authors"):
+        items = data.get(field, [])
+        if not isinstance(items, list):
+            raise ValueError(f"Watchlist {field} must be a JSON array")
+        if field == "dois":
+            result[field] = validate_retraction_dois(items)
+        else:
+            result[field] = [text for item in items if (text := _watch_text(item, field).strip())]
+    return result
 
 
 def _fetch_json(url: str, timeout: float = 15.0, max_bytes: int = 8 * 1024 * 1024) -> dict[str, Any]:
@@ -88,7 +108,7 @@ def update_signals_from_records(records: Iterable[dict[str, Any]], target_doi: s
 
 
 def check_retraction_report(
-    dois: Sequence[str],
+    dois: Iterable[str],
     db_path: str | Path = ":memory:",
     *,
     live: bool = False,
@@ -98,18 +118,14 @@ def check_retraction_report(
     rows: int = 100,
 ) -> dict[str, Any]:
     """Check DOI retraction/correction deltas with CAS ordering, offline safety, and outbox delivery."""
+    norm_dois = validate_retraction_dois(dois)
     owns_db = db is None
     state_db = db if db is not None else ResearchStateDB(db_path, root=root)
-    norm_dois: list[str] = []
     errors: list[dict[str, str]] = []
     truncated_dois: list[str] = []
     results: list[dict[str, Any]] = []
     try:
-        for raw_doi in dois:
-            doi = normalize_doi(raw_doi)
-            if not doi:
-                continue
-            norm_dois.append(doi)
+        for doi in norm_dois:
             seq = state_db.reserve_watch_seq("retraction", doi)
             if mock_records is not None and doi in mock_records:
                 flag, sigs = mock_records[doi]
@@ -198,7 +214,7 @@ def check_retraction_report(
 
 
 def check_retraction_signals(
-    dois: Sequence[str],
+    dois: Iterable[str],
     db_path: str | Path = ":memory:",
     live: bool = False,
     mock_records: dict[str, tuple[Optional[bool], list[str]]] | None = None,
@@ -219,17 +235,28 @@ def filter_new_literature(
     root: Optional[str | Path] = None,
 ) -> list[dict[str, Any]]:
     """Atomically deduplicate incoming works in a single SQLite transaction, returning unseen items."""
+    batch = []
+    for work in works:
+        if not isinstance(work, dict):
+            continue
+        # Only an absent or blank DOI permits fallback to the legacy ID/title key.
+        raw_doi = work.get("doi")
+        if raw_doi is not None and _key_text(raw_doi, "doi").strip():
+            key = _validated_doi(raw_doi)
+        else:
+            if work.get("id") is not None:
+                _key_text(work["id"], "id")
+            if work.get("title") is not None:
+                _watch_text(work["title"], "title")
+            key = canonical_literature_watch_key(work)
+        if key:
+            batch.append((_watch_key("literature", key), work))
     owns_db = db is None
     state_db = db if db is not None else ResearchStateDB(db_path, root=root)
     unseen: list[dict[str, Any]] = []
     try:
         with state_db.transaction():
-            for w in works:
-                if not isinstance(w, dict):
-                    continue
-                key = canonical_literature_watch_key(w)
-                if not key:
-                    continue
+            for key, w in batch:
                 seq = state_db.reserve_watch_seq("literature", key)
                 res = state_db.commit_watch_observation(
                     "literature",

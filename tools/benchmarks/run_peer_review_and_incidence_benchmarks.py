@@ -25,10 +25,14 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 DEFAULT_PEER_RECEIPT = ROOT / "docs" / "benchmarks" / "peer-review-forensics-2025-2027-v1.json"
+DEFAULT_PEER_V2_RECEIPT = ROOT / "docs" / "benchmarks" / "peer-review-forensics-2025-2027-v2.json"
 DEFAULT_INCIDENCE_RECEIPT = ROOT / "docs" / "benchmarks" / "iclr2026-openreview-incidence-receipt.json"
 
 PAPERCOPILOT_COMMIT = "181a85021c63ab26745c42ed70a9d9ea7b57ad7e"
 FROZEN_SNAPSHOT_DATE_UTC = "2026-11-14"
+PAPERCOPILOT_V2_MAIN_COMMIT = "50246193d6c542a110ea0e681d51fc5823277f7c"
+PAPERCOPILOT_V2_STAGING_COMMIT = "df0e4f2ffd81a8c4df478628ddbf9af2152c8d26"
+FROZEN_V2_SNAPSHOT_DATE_UTC = "2026-12-11"
 HF_STATS_COMMIT = "50507ab355c3442f7f4dd2a3df0e18aee8e0edbc"
 HF_STATS_SHA256 = "01f394abceb02bb382471b89462cf7abbbd77018dfbb56648ddcc36d545738d1"
 HF_STATS_BYTES = 316261882
@@ -58,7 +62,7 @@ FIVE_VENUES = (
         None,
         None,
         "iclr/iclr2026.json",
-        ("iclr2026.json",),
+        ("iclr2026_20261109_181a8502.json", "iclr2026.json"),
         "fc6f5e5b6ba0fb28bec691a8b8d7a922e9d7bb1615209695ad79fafe62a75d4a",
         88818779,
     ),
@@ -109,6 +113,100 @@ FIVE_VENUES = (
         ("colm2025.json",),
         "c20ca69ed00126d8ad5d2bc9ef5fa13d2cd12aa05798751d871bf218805660d4",
         1965990,
+    ),
+)
+
+SEVEN_VENUES_V2 = (
+    (
+        "ICLR.cc/2026/Conference",
+        "main_track_all_public_submissions_snapshot",
+        "2-10 even integers (2, 4, 6, 8, 10); non-positive rating=0 entries isolated in non_positive_rating_anomalies; 2,934 workshop_* records preserved in mirror_cohort_breakdown",
+        (2, 4, 6, 8, 10),
+        ("main",),
+        None,
+        PAPERCOPILOT_V2_MAIN_COMMIT,
+        "iclr/iclr2026.json",
+        ("iclr2026.json",),
+        "3f5dd3a3b6279b8807cc2390974f2073fbb42cce7c52c8aa4a937c661a602165",
+        109546539,
+    ),
+    (
+        "ICLR.cc/2027/Conference",
+        "post_rebuttal_public_submissions_snapshot",
+        "1-4 integers (1, 2, 3, 4)",
+        (1, 2, 3, 4),
+        ("main",),
+        None,
+        PAPERCOPILOT_V2_MAIN_COMMIT,
+        "iclr/iclr2027.json",
+        ("iclr2027.json",),
+        "83ce33154c1f1c1ab9fd6ec1c8ded364cc8fbdd12721cafb90017ee0f515ba45",
+        210737237,
+    ),
+    (
+        "ICML.cc/2026/Conference",
+        "main_track_accepted_public_snapshot",
+        "1-6 integer recommendations (1, 2, 3, 4, 5, 6)",
+        (1, 2, 3, 4, 5, 6),
+        ("main",),
+        ("Oral", "Spotlight", "Poster"),
+        PAPERCOPILOT_V2_MAIN_COMMIT,
+        "icml/icml2026.json",
+        ("icml2026.json",),
+        "4d7bdf4090a48d41f605d831ab0d6cdd0ab1f0d18cdfc73caa86affff3445ccf",
+        30546029,
+    ),
+    (
+        "NeurIPS.cc/2025/Conference",
+        "main_track_accepted_public_snapshot",
+        "1-6 integer ratings (1, 2, 3, 4, 5, 6); Datasets & Benchmarks, Position, and public Reject cohorts preserved in mirror_cohort_breakdown",
+        (1, 2, 3, 4, 5, 6),
+        ("main",),
+        ("Oral", "Spotlight", "Poster"),
+        PAPERCOPILOT_V2_MAIN_COMMIT,
+        "nips/nips2025.json",
+        ("nips2025.json",),
+        "70fed9e85ceef1557c629a192ed04a1f43aea33644e3a62570d64467834574d4",
+        38038097,
+    ),
+    (
+        "NeurIPS.cc/2026/Conference",
+        "main_track_accepted_public_snapshot",
+        "1-6 integer ratings (1, 2, 3, 4, 5, 6); full Evaluations & Datasets (1-6 rating), Position (1-5 agreement), and public opt-in Reject cohorts audited in neurips_2026_full_cohort_audit",
+        (1, 2, 3, 4, 5, 6),
+        ("main",),
+        ("Oral", "Spotlight", "Poster"),
+        PAPERCOPILOT_V2_STAGING_COMMIT,
+        "nips/nips2026.json",
+        ("nips2026.json", "nips2026_df0e4f2ffd.json"),
+        "9656b23d7f9172b4d2c391eaa17b74f0139737aae30364ffb0c5e2eff6142fa9",
+        50132502,
+    ),
+    (
+        "colmweb.org/COLM/2025/Conference",
+        "main_track_accepted_public_snapshot",
+        "1-10 integer ratings (1..10)",
+        (1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+        ("main",),
+        ("Oral", "Spotlight", "Poster"),
+        PAPERCOPILOT_V2_MAIN_COMMIT,
+        "colm/colm2025.json",
+        ("colm2025.json",),
+        "c20ca69ed00126d8ad5d2bc9ef5fa13d2cd12aa05798751d871bf218805660d4",
+        1965990,
+    ),
+    (
+        "colmweb.org/COLM/2026/Conference",
+        "main_track_accepted_public_snapshot",
+        "1-10 integer ratings (1..10)",
+        (1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+        ("main",),
+        ("Accept",),
+        PAPERCOPILOT_V2_STAGING_COMMIT,
+        "colm/colm2026.json",
+        ("colm2026.json",),
+        "69e077e570f623834764a79731f8fb924f9e097180699e7dc3ddb943e355a8b8",
+        1192358,
     ),
 )
 
@@ -318,6 +416,326 @@ def build_five_venue_receipt(mirror_dir: Path) -> dict:
     return out_doc
 
 
+def _summarize_subcohort(cohort_recs: list[dict], *, valid_scores: tuple[int, ...], expected_score_field: str) -> dict:
+    from collections import Counter
+    from academic_research_kernel import openreview_audit as ora
+
+    summary = ora.summarize_venue_mirror(cohort_recs)
+    valid_set = set(valid_scores)
+    means: list[float] = []
+    unscored_ids: list[str] = []
+    multi_review_counts: Counter[int] = Counter()
+    seen: set[str] = set()
+    allow_agr = expected_score_field == "agreement"
+    for idx_r, r in enumerate(cohort_recs):
+        fid = str(r.get("id") or r.get("openreview_forum") or f"row-{idx_r}")
+        if fid in seen:
+            continue
+        seen.add(fid)
+        raw_r, s_field = ora._extract_mirror_raw_ratings(r, allow_agreement=allow_agr)
+        pos_r = [x for x in raw_r if x > 0]
+        if pos_r:
+            require(s_field == expected_score_field, f"Unexpected score_field {s_field!r} != {expected_score_field!r} on {fid}")
+            for pv in pos_r:
+                require(pv in valid_set, f"Subcohort rating {pv} outside {valid_scores} on {fid}")
+            means.append(sum(pos_r) / len(pos_r))
+            if len(pos_r) >= 2:
+                multi_review_counts[len(pos_r)] += 1
+        else:
+            unscored_ids.append(fid)
+    means.sort()
+
+    def _q(p: float) -> float:
+        idx = int(round((len(means) - 1) * p))
+        return round(means[idx], 4)
+
+    probs = [n / summary["total_reviews"] for n in summary["raw_rating_histogram"].values()] if summary["total_reviews"] else []
+    iid_baseline = (
+        round(
+            sum(n * sum(p ** m for p in probs) for m, n in multi_review_counts.items())
+            / sum(multi_review_counts.values()),
+            4,
+        )
+        if multi_review_counts
+        else None
+    )
+    unanim_share = summary["review_forensics"]["unanimous_identical_rating_share"]
+    excess_pp = round((unanim_share - iid_baseline) * 100.0, 2) if (unanim_share is not None and iid_baseline is not None) else None
+    modal_multi_m = max(multi_review_counts.items(), key=lambda kv: (kv[1], -kv[0]))[0] if multi_review_counts else None
+    mean_revs = round(summary["total_reviews"] / summary["scored_submissions"], 4) if summary["scored_submissions"] else 0.0
+    wc_med = summary["review_word_count_stats"]["median"] if summary["review_word_count_stats"] else None
+    return {
+        "score_field": expected_score_field,
+        "declared_valid_ratings": list(valid_scores),
+        "paper_count": summary["total_submissions"],
+        "scored_paper_count": summary["scored_submissions"],
+        "unscored_paper_count": len(unscored_ids),
+        **(
+            {"unscored_forum_ids": unscored_ids}
+            if len(unscored_ids) <= 20
+            else {"unscored_forum_ids_sample": unscored_ids[:10]}
+        ),
+        "multi_reviewer_paper_count": summary["review_forensics"]["multi_review_submissions"],
+        "total_reviews": summary["total_reviews"],
+        "mean_reviews_per_scored_paper": mean_revs,
+        "modal_multi_review_count": modal_multi_m,
+        "raw_rating_histogram": summary["raw_rating_histogram"],
+        "overall_paper_mean": round(sum(means) / len(means), 4) if means else None,
+        "paper_mean_quantiles": (
+            {
+                "min": round(means[0], 4),
+                "p25": _q(0.25),
+                "median": round(statistics.median(means), 4),
+                "p75": _q(0.75),
+                "p90": _q(0.90),
+                "max": round(means[-1], 4),
+            }
+            if means
+            else None
+        ),
+        "review_word_count_median": wc_med,
+        "word_count_median_by_confidence": summary["review_forensics"]["word_count_median_by_confidence"],
+        "unanimous_identical_rating_count": summary["review_forensics"]["unanimous_identical_rating_count"],
+        "unanimous_identical_rating_share": unanim_share,
+        "iid_marginal_unanimity_baseline": iid_baseline,
+        "excess_unanimity_over_iid_pp": excess_pp,
+    }
+
+
+def build_seven_venue_v2_receipt(mirror_dir: Path) -> dict:
+    from collections import Counter
+    from academic_research_kernel import __version__, openreview_audit as ora
+
+    venues_out = []
+    full_mirror_unique_total = 0
+    nips25_main_entry: dict | None = None
+    nips26_all_recs: list[dict] = []
+
+    for (
+        vid,
+        scope,
+        scale,
+        valid_scores,
+        track_filter,
+        status_filter,
+        up_commit,
+        up_path,
+        cand_names,
+        exp_sha,
+        exp_bytes,
+    ) in SEVEN_VENUES_V2:
+        matched_file = None
+        for cname in cand_names:
+            cand = mirror_dir / cname
+            if not cand.exists() and (mirror_dir / up_path).exists():
+                cand = mirror_dir / up_path
+            if cand.exists() and cand.stat().st_size == exp_bytes and _sha256_file(cand) == exp_sha:
+                matched_file = cand
+                break
+        if matched_file is None:
+            raise FileNotFoundError(
+                f"Missing frozen v2 mirror for {vid} ({up_path} @ {up_commit}, expected sha256={exp_sha})"
+            )
+
+        all_recs = json.loads(matched_file.read_text(encoding="utf-8"))
+        if vid == "NeurIPS.cc/2026/Conference":
+            nips26_all_recs = all_recs
+        full_summary = ora.summarize_venue_mirror(all_recs)
+        full_mirror_unique_total += int(full_summary["total_submissions"])
+
+        track_status_counts: Counter[tuple[str, str]] = Counter()
+        out_of_main_scale_by_track: Counter[str] = Counter()
+        out_of_main_scale_papers: set[str] = set()
+        valid_set = set(valid_scores)
+        cohort_recs: list[dict] = []
+        for idx_r, r in enumerate(all_recs):
+            if not isinstance(r, dict):
+                continue
+            tr = str(r.get("track") or "<unspecified>")
+            st = str(r.get("status") or "<unspecified>")
+            track_status_counts[(tr, st)] += 1
+            raw_r0, _ = ora._extract_mirror_raw_ratings(r, allow_agreement=False)
+            outside = [x for x in raw_r0 if x > 0 and x not in valid_set]
+            if outside:
+                out_of_main_scale_by_track[tr] += len(outside)
+                out_of_main_scale_papers.add(str(r.get("id") or r.get("openreview_forum") or f"row-{idx_r}"))
+            if track_filter is not None and tr not in track_filter:
+                continue
+            if status_filter is not None and st not in status_filter:
+                continue
+            cohort_recs.append(r)
+
+        sub = _summarize_subcohort(cohort_recs, valid_scores=valid_scores, expected_score_field=(
+            "recommendation" if vid == "ICML.cc/2026/Conference" else "rating"
+        ))
+        summary = ora.summarize_venue_mirror(cohort_recs)
+        breakdown_rows = [
+            {"track": tr_k, "status": st_k, "records": cnt_v}
+            for (tr_k, st_k), cnt_v in sorted(track_status_counts.items())
+        ]
+        v_entry = {
+            "venue_id": vid,
+            "scope": scope,
+            "cohort_filter": {
+                "tracks": list(track_filter) if track_filter is not None else "all_present_in_mirror",
+                "statuses": list(status_filter) if status_filter is not None else "all_present_in_mirror",
+            },
+            "rating_scale": scale,
+            "declared_valid_ratings": list(valid_scores),
+            "upstream_repository": "https://github.com/papercopilot/paperlists",
+            "upstream_commit": up_commit,
+            "upstream_path": up_path,
+            "upstream_frozen_url": f"https://github.com/papercopilot/paperlists/blob/{up_commit}/{up_path}",
+            "mirror_bytes": exp_bytes,
+            "mirror_sha256": exp_sha,
+            "reproduction_command": "python tools/benchmarks/run_peer_review_and_incidence_benchmarks.py --mirror-dir <dir>",
+            "full_mirror_raw_record_count": len(all_recs),
+            "full_mirror_unique_submission_count": full_summary["total_submissions"],
+            "excluded_from_primary_scope_count": len(all_recs) - summary["raw_record_count"],
+            "mirror_cohort_breakdown": {
+                "by_track_and_status": breakdown_rows,
+                "ratings_above_or_outside_main_scale_in_excluded_tracks": {
+                    "rating_count": sum(out_of_main_scale_by_track.values()),
+                    "paper_count": len(out_of_main_scale_papers),
+                    "by_track": dict(sorted(out_of_main_scale_by_track.items())),
+                },
+            },
+            "raw_record_count": summary["raw_record_count"],
+            "duplicate_records_skipped": summary["duplicate_records_skipped"],
+            "paper_count": sub["paper_count"],
+            "scored_paper_count": sub["scored_paper_count"],
+            "unscored_paper_count": sub["unscored_paper_count"],
+            **(
+                {"unscored_forum_ids": sub["unscored_forum_ids"]}
+                if "unscored_forum_ids" in sub
+                else {"unscored_forum_ids_sample": sub["unscored_forum_ids_sample"]}
+            ),
+            "multi_reviewer_paper_count": sub["multi_reviewer_paper_count"],
+            "total_reviews": sub["total_reviews"],
+            "mean_reviews_per_scored_paper": sub["mean_reviews_per_scored_paper"],
+            "modal_multi_review_count": sub["modal_multi_review_count"],
+            "non_positive_rating_anomalies": summary["non_positive_rating_anomalies"],
+            "raw_rating_histogram": sub["raw_rating_histogram"],
+            "overall_paper_mean": sub["overall_paper_mean"],
+            "paper_mean_quantiles": sub["paper_mean_quantiles"],
+            "review_word_count_median": sub["review_word_count_median"],
+            "word_count_median_by_confidence": sub["word_count_median_by_confidence"],
+            "unanimous_identical_rating_count": sub["unanimous_identical_rating_count"],
+            "unanimous_identical_rating_share": sub["unanimous_identical_rating_share"],
+            "iid_marginal_unanimity_baseline": sub["iid_marginal_unanimity_baseline"],
+            "excess_unanimity_over_iid_pp": sub["excess_unanimity_over_iid_pp"],
+        }
+        if vid == "NeurIPS.cc/2025/Conference":
+            nips25_main_entry = v_entry
+        venues_out.append(v_entry)
+
+    acc_statuses = {"Oral", "Spotlight", "Poster"}
+    n26_main_acc = [r for r in nips26_all_recs if r.get("track") == "main" and r.get("status") in acc_statuses]
+    n26_ed_acc = [r for r in nips26_all_recs if r.get("track") == "Evaluations & Datasets" and r.get("status") in acc_statuses]
+    n26_pos_acc = [r for r in nips26_all_recs if r.get("track") == "Position" and r.get("status") in acc_statuses]
+    n26_main_rej = [r for r in nips26_all_recs if r.get("track") == "main" and r.get("status") not in acc_statuses]
+    n26_ed_rej = [r for r in nips26_all_recs if r.get("track") == "Evaluations & Datasets" and r.get("status") not in acc_statuses]
+    n26_pos_rej = [r for r in nips26_all_recs if r.get("track") == "Position" and r.get("status") not in acc_statuses]
+    require(
+        len(n26_main_acc) + len(n26_ed_acc) + len(n26_pos_acc) + len(n26_main_rej) + len(n26_ed_rej) + len(n26_pos_rej)
+        == len(nips26_all_recs),
+        "NeurIPS 2026 subcohort partition does not sum to full mirror record count",
+    )
+
+    c_main_acc = _summarize_subcohort(n26_main_acc, valid_scores=(1, 2, 3, 4, 5, 6), expected_score_field="rating")
+    c_ed_acc = _summarize_subcohort(n26_ed_acc, valid_scores=(1, 2, 3, 4, 5, 6), expected_score_field="rating")
+    c_pos_acc = _summarize_subcohort(n26_pos_acc, valid_scores=(1, 2, 3, 4, 5), expected_score_field="agreement")
+    c_main_rej = _summarize_subcohort(n26_main_rej, valid_scores=(1, 2, 3, 4, 5, 6), expected_score_field="rating")
+    c_ed_rej = _summarize_subcohort(n26_ed_rej, valid_scores=(1, 2, 3, 4, 5, 6), expected_score_field="rating")
+    c_pos_rej = _summarize_subcohort(n26_pos_rej, valid_scores=(1, 2, 3, 4, 5), expected_score_field="agreement")
+
+    require(nips25_main_entry is not None, "Missing NeurIPS 2025 entry")
+    n25_excess = round((nips25_main_entry["unanimous_identical_rating_share"] - nips25_main_entry["iid_marginal_unanimity_baseline"]) * 100.0, 2)
+
+    nips26_full_audit = {
+        "upstream_commit": PAPERCOPILOT_V2_STAGING_COMMIT,
+        "mirror_sha256": "9656b23d7f9172b4d2c391eaa17b74f0139737aae30364ffb0c5e2eff6142fa9",
+        "mirror_bytes": 50132502,
+        "total_mirror_records": len(nips26_all_recs),
+        "partition_identity": f"{len(n26_main_acc)} + {len(n26_ed_acc)} + {len(n26_pos_acc)} + {len(n26_main_rej)} + {len(n26_ed_rej)} + {len(n26_pos_rej)} == {len(nips26_all_recs)}",
+        "official_pc_reflections_context": {
+            "main_track_blog_url": "https://blog.neurips.cc/2026/12/04/reflections-on-the-neurips-2026-main-track-review-process/",
+            "ed_track_blog_url": "https://blog.neurips.cc/2026/12/04/reflections-on-the-neurips-2026-evaluations-datasets-track/",
+            "main_track_official_active_submissions": 30709,
+            "main_track_official_accepted": 7899,
+            "ed_track_official_active_submissions": 3757,
+            "ed_track_official_accepted": 970,
+            "position_track_official_submissions": 1070,
+            "position_track_official_accepted": 137,
+            "scope_note": "OpenReview public mirrors include accepted papers plus opted-in public rejections/desk-rejections (384 across all three tracks, including 294 in main), not the ~22,810 non-public main-track rejections/withdrawals.",
+        },
+        "cohorts": {
+            "main_accepted": c_main_acc,
+            "evaluations_and_datasets_accepted": c_ed_acc,
+            "position_accepted": c_pos_acc,
+            "main_public_opt_in_rejected": c_main_rej,
+            "evaluations_and_datasets_public_rejected_or_desk_rejected": c_ed_rej,
+            "position_public_opt_in_rejected": c_pos_rej,
+        },
+        "observational_main_track_comparison_2025_vs_2026": {
+            "note": "Observational cross-year comparison on the shared 1-6 integer rating scale across accepted main-track cohorts (default target reviewer assignment shifted from 4 in 2025 to 3 in 2026 alongside submission growth from 21,575 to 30,709; not a randomized controlled causal experiment).",
+            "neurips_2025_main_accepted": {
+                "scored_papers": nips25_main_entry["scored_paper_count"],
+                "total_reviews": nips25_main_entry["total_reviews"],
+                "mean_reviews_per_paper": nips25_main_entry["mean_reviews_per_scored_paper"],
+                "overall_paper_mean": nips25_main_entry["overall_paper_mean"],
+                "review_word_count_median": nips25_main_entry["review_word_count_median"],
+                "unanimous_share": nips25_main_entry["unanimous_identical_rating_share"],
+                "iid_baseline": nips25_main_entry["iid_marginal_unanimity_baseline"],
+                "excess_unanimity_pp": n25_excess,
+            },
+            "neurips_2026_main_accepted": {
+                "scored_papers": c_main_acc["scored_paper_count"],
+                "total_reviews": c_main_acc["total_reviews"],
+                "mean_reviews_per_paper": c_main_acc["mean_reviews_per_scored_paper"],
+                "overall_paper_mean": c_main_acc["overall_paper_mean"],
+                "review_word_count_median": c_main_acc["review_word_count_median"],
+                "unanimous_share": c_main_acc["unanimous_identical_rating_share"],
+                "iid_baseline": c_main_acc["iid_marginal_unanimity_baseline"],
+                "excess_unanimity_pp": c_main_acc["excess_unanimity_over_iid_pp"],
+            },
+        },
+    }
+
+    out_doc = {
+        "schema": "ark-peer-review-forensics-receipt/2.2",
+        "kernel_version": __version__,
+        "snapshot_date_utc": FROZEN_V2_SNAPSHOT_DATE_UTC,
+        "upstream_source": {
+            "repository": "https://github.com/papercopilot/paperlists",
+            "frozen_main_commit": PAPERCOPILOT_V2_MAIN_COMMIT,
+            "frozen_staging_statistics_commit": PAPERCOPILOT_V2_STAGING_COMMIT,
+            "reproduction_script": "python tools/benchmarks/run_peer_review_and_incidence_benchmarks.py --mirror-dir <dir>",
+        },
+        "methodological_notes": [
+            "All counts, histograms, quantiles, and word-count medians are deterministically computed over SHA-256-verified frozen snapshots from papercopilot/paperlists across four AI conference series and seven yearly snapshots (ICLR 2026/2027, ICML 2026, NeurIPS 2025/2026, COLM 2025/2026).",
+            "In iclr/iclr2026.json (22,748 raw records at commit 50246193d6), primary main-track filtering isolates the exact 19,814 main-track submissions on the 2-10 even scale while preserving 2,934 workshop_* records in mirror_cohort_breakdown.",
+            "In nips/nips2026.json (9,390 raw records at staging commit df0e4f2ffd, 50,132,502 bytes), primary cross-venue comparison covers the 7,898 main-track accepted papers (7,897 scored across 24,709 reviews on 1-6; 1 unscored poster 1VKGfiEOgk), while Evaluations & Datasets (971 accepted; 970 scored across 3,022 reviews on 1-6; 1 unscored poster cbbBD5fxYU), Position (137 accepted across 518 reviews on Position's 1-5 agreement scale), and 384 opted-in public rejections/desk-rejections are audited separately in neurips_2026_full_cohort_audit without cross-scale averaging.",
+            "Across NeurIPS 2025 -> 2026 accepted main-track cohorts (both using the 1-6 integer rating scale while mean reviews per paper shifted from 4.04 to 3.13), raw unanimous identical-score share rose from 14.01% to 22.43%, while the empirical-marginal i.i.d. baseline rose from 8.97% to 17.30%, leaving excess unanimity nearly invariant (+5.04 pp vs +5.13 pp) alongside median review length rising from 389 to 494 words. This is an observational cross-year comparison rather than a controlled causal experiment.",
+            "PaperCopilot JSON mirrors leave wc_reply_reviewers/wc_reply_authors at zero while replies_avg aggregates forum notes differently across venues; cross-venue zero-discussion rates are omitted from cross-venue headline tables.",
+        ],
+        "totals": {
+            "conference_series_count": 4,
+            "venue_count": len(venues_out),
+            "full_mirror_raw_records": sum(v["full_mirror_raw_record_count"] for v in venues_out),
+            "full_mirror_unique_submissions": full_mirror_unique_total,
+            "total_raw_records": sum(v["raw_record_count"] for v in venues_out),
+            "total_unique_submissions": sum(v["paper_count"] for v in venues_out),
+            "total_scored_papers": sum(v["scored_paper_count"] for v in venues_out),
+            "total_positive_reviews": sum(v["total_reviews"] for v in venues_out),
+        },
+        "venues": venues_out,
+        "neurips_2026_full_cohort_audit": nips26_full_audit,
+    }
+    out_doc["receipt_sha256"] = _canonical_body_sha256(out_doc)
+    return out_doc
+
+
 def _map_iclr2026_status(st: str) -> str:
     if "Oral" in st:
         return "Oral"
@@ -365,13 +783,16 @@ def _build_tier_group(rows: list[tuple[str, str, str, int, int, float, float, se
 
 
 def build_iclr2026_incidence_receipt(mirror_dir: Path) -> dict:
-    meta_p = mirror_dir / "iclr2026.json"
-    if not meta_p.exists() and (mirror_dir / "iclr/iclr2026.json").exists():
-        meta_p = mirror_dir / "iclr/iclr2026.json"
-    jsonl_p = mirror_dir / "iclr2026_stats.jsonl"
     exp_meta_sha = FIVE_VENUES[0][8]
     exp_meta_sz = FIVE_VENUES[0][9]
-    require(meta_p.is_file() and meta_p.stat().st_size == exp_meta_sz and _sha256_file(meta_p) == exp_meta_sha, "iclr2026.json SHA-256/size mismatch")
+    meta_p = None
+    for cand_rel in ("iclr2026_20261109_181a8502.json", "iclr2026.json", "iclr/iclr2026.json"):
+        cp = mirror_dir / cand_rel
+        if cp.is_file() and cp.stat().st_size == exp_meta_sz and _sha256_file(cp) == exp_meta_sha:
+            meta_p = cp
+            break
+    jsonl_p = mirror_dir / "iclr2026_stats.jsonl"
+    require(meta_p is not None, "iclr2026.json (frozen v1 88,818,779-byte snapshot) SHA-256/size mismatch")
     require(jsonl_p.is_file() and jsonl_p.stat().st_size == HF_STATS_BYTES and _sha256_file(jsonl_p) == HF_STATS_SHA256, "iclr2026_stats.jsonl SHA-256/size mismatch")
 
     meta_list = json.loads(meta_p.read_text(encoding="utf-8"))
@@ -600,7 +1021,80 @@ def _verify_tier_block(tiers: dict, *, label: str) -> None:
         )
 
 
-def verify_receipts_offline(peer_path: Path = DEFAULT_PEER_RECEIPT, inc_path: Path = DEFAULT_INCIDENCE_RECEIPT) -> dict:
+def verify_peer_v2_receipt_offline(peer_v2_path: Path = DEFAULT_PEER_V2_RECEIPT) -> dict:
+    peer2 = json.loads(peer_v2_path.read_text(encoding="utf-8"))
+    require("receipt_sha256" in peer2 and peer2["receipt_sha256"] == _canonical_body_sha256(peer2), "peer-review v2 receipt_sha256 missing or tampered")
+    require(peer2.get("snapshot_date_utc") == FROZEN_V2_SNAPSHOT_DATE_UTC, f"peer-review v2 snapshot_date_utc {peer2.get('snapshot_date_utc')!r} != {FROZEN_V2_SNAPSHOT_DATE_UTC!r}")
+    venues2 = peer2["venues"]
+    require(peer2["totals"]["venue_count"] == len(venues2) == 7, "v2 venue_count mismatch")
+    require(peer2["totals"].get("conference_series_count") == 4, "v2 conference_series_count mismatch")
+    require(peer2["totals"]["full_mirror_raw_records"] == sum(v["full_mirror_raw_record_count"] for v in venues2), "v2 full_mirror_raw_records mismatch")
+    require(peer2["totals"]["full_mirror_unique_submissions"] == sum(v["full_mirror_unique_submission_count"] for v in venues2), "v2 full_mirror_unique_submissions mismatch")
+    require(peer2["totals"]["total_raw_records"] == sum(v["raw_record_count"] for v in venues2), "v2 total_raw_records mismatch")
+    require(peer2["totals"]["total_unique_submissions"] == sum(v["paper_count"] for v in venues2), "v2 total_unique_submissions mismatch")
+    require(peer2["totals"]["total_scored_papers"] == sum(v["scored_paper_count"] for v in venues2), "v2 total_scored_papers mismatch")
+    require(peer2["totals"]["total_positive_reviews"] == sum(v["total_reviews"] for v in venues2), "v2 total_positive_reviews mismatch")
+
+    exp_v2 = {
+        vid: (up_c, exp_sha, exp_sz, set(valid_s))
+        for vid, _, _, valid_s, _, _, up_c, _, _, exp_sha, exp_sz in SEVEN_VENUES_V2
+    }
+    for v in venues2:
+        vid = v["venue_id"]
+        exp_c, exp_sha, exp_sz, exp_valid = exp_v2[vid]
+        require(v["upstream_commit"] == exp_c, f"v2 {vid} upstream_commit mismatch")
+        require(v["mirror_sha256"] == exp_sha, f"v2 {vid} mirror_sha256 mismatch")
+        require(v["mirror_bytes"] == exp_sz, f"v2 {vid} mirror_bytes mismatch")
+        require(
+            _req_strict_int(v.get("raw_record_count"), f"{vid}.raw_record_count")
+            + _req_strict_int(v.get("excluded_from_primary_scope_count"), f"{vid}.excluded_from_primary_scope_count")
+            == _req_strict_int(v.get("full_mirror_raw_record_count"), f"{vid}.full_mirror_raw_record_count"),
+            f"v2 {vid} cohort record partition mismatch",
+        )
+        require(
+            _req_strict_int(v.get("scored_paper_count"), f"{vid}.scored_paper_count")
+            + _req_strict_int(v.get("unscored_paper_count"), f"{vid}.unscored_paper_count")
+            == _req_strict_int(v.get("paper_count"), f"{vid}.paper_count"),
+            f"v2 {vid} scored + unscored paper partition mismatch",
+        )
+        decl_valid = v.get("declared_valid_ratings")
+        require(isinstance(decl_valid, list) and set(decl_valid) == exp_valid, f"v2 {vid}.declared_valid_ratings mismatch")
+        tot_rev = _req_strict_int(v.get("total_reviews"), f"{vid}.total_reviews")
+        hist = v.get("raw_rating_histogram")
+        require(isinstance(hist, dict) and len(hist) > 0, f"v2 {vid}.raw_rating_histogram must be non-empty")
+        hist_sum = 0
+        for hk, hv in hist.items():
+            hk_int = int(hk)
+            require(hk_int in exp_valid, f"v2 {vid} rating key {hk_int} outside {sorted(exp_valid)}")
+            hc = _req_strict_int(hv, f"v2 {vid}.raw_rating_histogram[{hk!r}]")
+            require(hc >= 0, f"v2 {vid} negative histogram count")
+            hist_sum += hc
+        require(hist_sum == tot_rev, f"v2 {vid} histogram sum {hist_sum} != {tot_rev}")
+        calc_share = round(v["unanimous_identical_rating_count"] / v["multi_reviewer_paper_count"], 4)
+        require(calc_share == v["unanimous_identical_rating_share"], f"v2 {vid} unanimity share mismatch")
+
+    n26 = peer2.get("neurips_2026_full_cohort_audit")
+    require(isinstance(n26, dict), "v2 missing neurips_2026_full_cohort_audit")
+    cohorts = n26.get("cohorts")
+    require(isinstance(cohorts, dict) and len(cohorts) == 6, "neurips_2026_full_cohort_audit cohorts mismatch")
+    cohort_paper_sum = sum(_req_strict_int(c.get("paper_count"), f"n26.{ck}.paper_count") for ck, c in cohorts.items())
+    require(cohort_paper_sum == _req_strict_int(n26.get("total_mirror_records"), "n26.total_mirror_records") == 9390, "NeurIPS 2026 cohort sum != 9390")
+    for ck, c in cohorts.items():
+        require(
+            _req_strict_int(c.get("scored_paper_count"), ck) + _req_strict_int(c.get("unscored_paper_count"), ck)
+            == _req_strict_int(c.get("paper_count"), ck),
+            f"n26.{ck} scored+unscored mismatch",
+        )
+        c_hist_sum = sum(_req_strict_int(hv, f"{ck}.hist") for hv in c["raw_rating_histogram"].values())
+        require(c_hist_sum == _req_strict_int(c.get("total_reviews"), f"{ck}.total_reviews"), f"n26.{ck} histogram sum mismatch")
+    return peer2["totals"]
+
+
+def verify_receipts_offline(
+    peer_path: Path = DEFAULT_PEER_RECEIPT,
+    inc_path: Path = DEFAULT_INCIDENCE_RECEIPT,
+    peer_v2_path: Path | None = DEFAULT_PEER_V2_RECEIPT,
+) -> dict:
     peer = json.loads(peer_path.read_text(encoding="utf-8"))
     require("receipt_sha256" in peer and peer["receipt_sha256"] == _canonical_body_sha256(peer), "peer-review receipt_sha256 missing or tampered")
     require(peer.get("snapshot_date_utc") == FROZEN_SNAPSHOT_DATE_UTC, f"peer-review snapshot_date_utc {peer.get('snapshot_date_utc')!r} != {FROZEN_SNAPSHOT_DATE_UTC!r}")
@@ -727,7 +1221,10 @@ def verify_receipts_offline(peer_path: Path = DEFAULT_PEER_RECEIPT, inc_path: Pa
         for ik, exp_iv in exp_id_map.items():
             got_iv = _req_strict_int(id_map[ik], f"partition_conservation.{id_map_key}.{ik}")
             require(got_iv == exp_iv, f"partition_conservation.{id_map_key}[{ik!r}]={got_iv} != expected {exp_iv}")
-    return {"peer_totals": peer["totals"], "incidence_scored_manuscripts": pc_tot_m}
+    out_summary: dict[str, object] = {"peer_totals": peer["totals"], "incidence_scored_manuscripts": pc_tot_m}
+    if peer_v2_path is not None and peer_v2_path.is_file():
+        out_summary["peer_v2_totals"] = verify_peer_v2_receipt_offline(peer_v2_path)
+    return out_summary
 
 
 def verify_iclr2026_incidence_raw(mirror_dir: Path, inc_path: Path = DEFAULT_INCIDENCE_RECEIPT) -> dict:
@@ -749,18 +1246,39 @@ def verify_iclr2026_incidence_raw(mirror_dir: Path, inc_path: Path = DEFAULT_INC
     }
 
 
+def verify_v1_peer_mirrors_raw(mirror_dir: Path, peer_v1_path: Path = DEFAULT_PEER_RECEIPT) -> dict:
+    verify_receipts_offline(peer_path=peer_v1_path)
+    recorded = json.loads(peer_v1_path.read_text(encoding="utf-8"))
+    rebuilt = build_five_venue_receipt(mirror_dir)
+    for section in ("snapshot_date_utc", "upstream_source", "methodological_notes", "totals", "venues"):
+        require(recorded.get(section) == rebuilt.get(section), f"v1 mirror replay mismatch in section {section!r}")
+    return {"verified_v1_venues": rebuilt["totals"]["venue_count"], "total_positive_reviews": rebuilt["totals"]["total_positive_reviews"]}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--mirror-dir", type=Path, help="Directory holding frozen PaperCopilot JSON mirrors to rebuild receipts")
+    ap.add_argument("--mirror-dir", type=Path, help="Directory holding frozen PaperCopilot JSON mirrors to build/verify v2 7-venue receipt")
+    ap.add_argument("--rebuild-v1-legacy", action="store_true", help="Explicitly rebuild frozen v1 5-venue receipt (off by default to preserve v3.0.0 freeze)")
+    ap.add_argument("--verify-v1-mirrors", action="store_true", help="Replay and verify frozen v1 5-venue receipt against mirror-dir without overwriting v1")
     ap.add_argument("--rebuild-iclr2026-incidence", action="store_true", help="Rebuild iclr2026-openreview-incidence-receipt.json from 316MB JSONL")
     ap.add_argument("--verify-iclr2026-incidence", action="store_true", help="Replay and verify every tier/category/split against 316MB JSONL")
-    ap.add_argument("--verify-receipts", action="store_true", help="Verify stored JSON receipts offline")
+    ap.add_argument("--verify-receipts", action="store_true", help="Verify stored v1, v2, and incidence JSON receipts offline")
     args = ap.parse_args(argv)
 
     if args.mirror_dir:
-        peer_doc = build_five_venue_receipt(args.mirror_dir)
-        DEFAULT_PEER_RECEIPT.write_text(json.dumps(peer_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        out: dict[str, object] = {"rebuilt_five_venues": peer_doc["totals"], "peer_receipt_sha256": peer_doc["receipt_sha256"]}
+        peer_v2_doc = build_seven_venue_v2_receipt(args.mirror_dir)
+        DEFAULT_PEER_V2_RECEIPT.write_text(json.dumps(peer_v2_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        verify_peer_v2_receipt_offline(DEFAULT_PEER_V2_RECEIPT)
+        out: dict[str, object] = {
+            "rebuilt_seven_venues_v2": peer_v2_doc["totals"],
+            "peer_v2_receipt_sha256": peer_v2_doc["receipt_sha256"],
+        }
+        if args.rebuild_v1_legacy:
+            peer_v1_doc = build_five_venue_receipt(args.mirror_dir)
+            DEFAULT_PEER_RECEIPT.write_text(json.dumps(peer_v1_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            out["rebuilt_five_venues_v1"] = peer_v1_doc["totals"]
+        if args.verify_v1_mirrors:
+            out["verified_v1_mirrors"] = verify_v1_peer_mirrors_raw(args.mirror_dir)
         if args.rebuild_iclr2026_incidence:
             inc_doc = build_iclr2026_incidence_receipt(args.mirror_dir)
             DEFAULT_INCIDENCE_RECEIPT.write_text(json.dumps(inc_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

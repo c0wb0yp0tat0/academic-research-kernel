@@ -1,171 +1,121 @@
-# academic-research-kernel `v3.1.0`
+# academic-research-kernel `v3.2.0`
 
 <!-- mcp-name: io.github.xngg1021/academic-research-kernel -->
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [交互式多分页总览](docs/index.html) · [快速入门](docs/getting-started.zh-CN.md) · [架构与 24 项工具](docs/kernel-architecture.zh-CN.md) · [实测案例与论文审计](docs/case-studies.zh-CN.md) · [分发与发布门禁](docs/distribution-release.zh-CN.md)
 
-**可独立运行，也可嵌入任意智能体工作流的确定性论文核查、投稿门禁与证据状态内核。**
+**离线优先的确定性论文统计核查、多文件 LaTeX 双盲投稿门禁与事务化 SQLite 证据状态内核，同时提供独立 `CLI`、零参数 `stdio MCP` 与 `7` 项工作流技能。**
 
-大语言模型擅长顺畅概括论文大意，但在需要精确算术和外部事实核对的环节经常出错：读外部论文时容易顺着原文复述算错的 $p$ 值与失衡表格，或者漏掉已撤稿文献与虚构 DOI；准备自有投稿时，仅靠自然语言提示词也拦不住双盲 PDF 元数据里的作者实名残留、多文件 LaTeX 未引用书目与版面超页。
+大语言模型擅长顺畅概括论文大意，但在需要精确算术与外部事实核对的环节经常出错：阅读外部论文时容易顺着原文复述算错的 $p$ 值与失衡表格，或漏掉已撤稿文献与悬空引用；准备自有投稿时，单靠自然语言提示词也拦不住双盲 PDF 元数据里的作者实名残留、跨文件未定义标签与版面超页。
 
-`academic-research-kernel` `3.1.0` 将自然语言阅读与确定性检查拆开，既能在终端直接运行，也能通过 `stdio MCP` 或 `SKILL.md` 接入各类客户端：
+`academic-research-kernel` `3.2.0` 将自然语言阅读与确定性算子拆开，既可在终端直接运行，也可通过零参数入口 `academic-research-kernel-mcp` 或 `SKILL.md` 一行接入各类智能体客户端：
 
 ```bash
-uv tool install "academic-research-kernel[research]==3.1.0"
+uv tool install "academic-research-kernel[research]==3.2.0"
 academic-research-kernel verify-work "10.1038/nature14539" --normalize-only
 # -> {"input": "10.1038/nature14539", "type": "doi", "value": "10.1038/nature14539", "canonical": "https://doi.org/10.1038/nature14539"}
 ```
 
-> **附带公开审稿快照案例**：仓库内置覆盖**四个 AI 会议系列、五个年份冻结快照**的可复算 `SHA-256` 收据，主比较口径含 `74,637` 篇投稿记录与 `248,174` 条有效评审，完整镜像去重共 `75,574` 条记录，详见[第四节](#四四个-ai-会议系列五个公开审稿快照案例2025-至-2027)与 [peer-review-forensics-2025-2027-v1.json](docs/benchmarks/peer-review-forensics-2025-2027-v1.json)。
-
-作者为 Junfu Shi，笔名 SJF，GitHub 账号 `xngg1021`。许可证适用 [Source Lineage License 1.0](LICENSE)，架构说明见 [docs/kernel-architecture.md](docs/kernel-architecture.md)。
+![academic-research-kernel v3.2.0 黑白分层架构图](docs/assets/architecture.zh-CN.svg)
 
 ---
 
-## 一、两分钟快速上手：三种接入方式与依赖说明
+## 按专题点入深入学习
 
-先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，再按工作场景选择接入方式。内核支持 Python `3.10` 至 `3.14`，命令行按需延迟导入冷启动约 `25 ms`：
+| 专题分页入口 | 页面收录的核心内容 |
+| :--- | :--- |
+| **[交互式多分页总览 `docs/index.html`](docs/index.html)** | 零外部依赖的黑白双语交互门户，内置 `5` 个分页标签与五大宿主一键复制配置，并提供浏览器端整数百分比相容性 `GRIM` 实时沙盒与 `24` 项工具检索器。 |
+| **[快速入门与 `v3.2` 简化说明](docs/getting-started.zh-CN.md)** | 两分钟安装初体验与 `v3.2.0` 简化配置对照表，如实区分自动安装依赖与按需延迟加载范围，并附 Claude Code 与 Codex 的接入命令，以及 Cursor 与 Hermes 的配置。 |
+| **[实测案例与基准深度报告](docs/case-studies.zh-CN.md)** | 完整呈现 **`openai/math` `721` 篇 AI 生成数学手稿规模化取证与形式化落差对照**、**四大顶会七份快照主口径内 `276,114` 条官方正分评审**，另对 **`NeurIPS 2026` 公共镜像的六个队列**单列统计，以及 **`30` 例离线真值回归集**与 **`60` 篇四臂对照负向消融**。 |
+| **[内核架构与 24 项工具手册](docs/kernel-architecture.zh-CN.md)** | 黑白分层架构图展示 `41` 个模块与 `107` 条受检依赖边。手册还说明 `13` 张公开表与 `14` 张导入用 `STRICT` 侧表，并列出导入校验边界和 `24` 项 MCP 工具。 |
+| **[分发打包与发布门禁](docs/distribution-release.zh-CN.md)** | 页面说明 `wheel` 与 `sdist` 打包范围，对比 `v3.1.0` 便携 JSON 迁移和 `2.x -> 3.0.0+` 接口兼容方式，并介绍单次读取归档字节的发布核验。 |
 
-### 方式一：独立命令行工具，面向科研人员与持续集成脚本
+---
+
+## 一、两分钟快速上手与 `v3.2.0` 环境简化说明
+
+先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，随后在 Python `3.10` 至 `3.14` 任一环境下直接调用；顶层包通过 `PEP 562` 按需导出，不在包导入时提前加载 `scipy` 与 `statsmodels`：
 
 ```bash
-uv tool install "academic-research-kernel[research]==3.1.0"
+# 方式一：独立命令行工具，面向科研人员与持续集成脚本，日常离线核查无需配置任何密钥
+uv tool install "academic-research-kernel[research]==3.2.0"
 academic-research-kernel doctor
-academic-research-kernel lint-submission ./manuscript/main.tex --venue iclr --phase submission
-```
+academic-research-kernel lint-submission ./manuscript/main.tex --venue iclr --phase submission --check-academic-style
 
-### 方式二：标准 stdio MCP 服务，面向 Claude Code 与 Codex，以及 Cursor 与 Gemini CLI
+# 方式二：零参数 stdio MCP 服务，提供 24 项确定性工具，支持 2024-11-05 至 2026-07-28 协议协商
+claude mcp add academic-research-kernel -- uvx --from "academic-research-kernel[research]==3.2.0" academic-research-kernel-mcp
+codex mcp add academic-research-kernel -- uvx --from "academic-research-kernel[research]==3.2.0" academic-research-kernel-mcp
 
-对外提供 **24 个确定性 MCP 工具**，支持 `2024-11-05` 至 `2026-07-28` 协议版本协商：
-
-```bash
-# 在 Claude Code CLI 中注册
-claude mcp add academic-research-kernel -- uvx --from "academic-research-kernel[research]==3.1.0" academic-research-kernel mcp
-
-# 在 OpenAI Codex CLI 中注册
-codex mcp add academic-research-kernel -- uvx --from "academic-research-kernel[research]==3.1.0" academic-research-kernel mcp
-```
-
-### 方式三：智能体技能包，面向 Hermes Agent 或兼容 `SKILL.md` 的客户端
-
-```bash
-# 在 Hermes Agent 中安装七技能插件
-hermes plugins install xngg1021/academic-research-kernel --no-enable
-hermes plugins enable academic-skills
-
-# 或将单篇论文核查技能与配套 Schema 导出到任意本地目录
+# 方式三：智能体技能包，可安装 Hermes 七技能插件或导出独立便携技能目录
+hermes plugins install xngg1021/academic-research-kernel --no-enable && hermes plugins enable academic-skills
 academic-research-kernel research skill --output ./audit-paper
 ```
 
-**依赖划分说明**：`SQLite STRICT + WAL` 状态库、命令行分发与 MCP 协议控制路径使用 Python 标准库实现；统计重算、荟萃分析与 JSON Schema 校验使用显式声明的 `jsonschema` 与 `numpy` 以及 `scipy` 与 `statsmodels` 依赖并按需延迟加载。可选扩展 `[research]` 安装 `pypdf==7.0.0` 与 `fonttools==4.65.0` 用于隔离子进程解析 PDF 正文与元数据，打包规范见 [docs/distribution-release.md](docs/distribution-release.md)。若需向磁盘 SQLite 文件数据库写入跨进程持久验签的执行收据 `kernel_executions`，请提前将环境变量 `ARK_EXECUTION_KEY_HEX` 设为 `64` 位十六进制密钥，纯内存 `:memory:` 会话则自动使用进程临时密钥。
+**`v3.2.0` 相比 `v3.1.0` 简化了哪些入门环节**，完整对比表见 [`docs/getting-started.zh-CN.md`](docs/getting-started.zh-CN.md)：
+- **解除插件 Python `3.12` 硬编码限制**：`mcp.json` 不再强制要求 `--python 3.12`，本机已安装的 Python `3.10` 至 `3.14` 均可开箱运行。
+- **新增零参数独立入口与跨平台无损管道**：直接指定 `academic-research-kernel-mcp` 即可启动服务，原生修复 Windows 二进制管道与 Winsock 超长等待分段，并支持大于 `1024` 描述符的 POSIX `poll()`。
+- **免手配外部软件且日常零环境变量**：`uv` 或 `pip` 在隔离环境中自动装齐 `jsonschema` 与 `numpy` 以及 `scipy` 与 `statsmodels`，附加 `[research]` 时一并装好 `pypdf==7.0.0` 与 `fonttools==4.65.0`，全程无需手装 R 语言或 LaTeX 发行版。`doctor` 会加载 `jsonschema`。若要在磁盘 SQLite 库中签发或核验绑定内核执行的收据，须将 `ARK_EXECUTION_KEY_HEX` 设为 64 个十六进制字符。
 
 ---
 
-## 二、七大工作流技能与任务分流表
+## 二、四组实测证据与可复核收据速览
 
-`3.0.0` 将旧版按脚本拆分的十四项技能收拢为七个面向具体科研任务的技能目录：
+下表每项实测数字均绑定可重跑脚本或 `SHA-256` 收据，完整样本分母、复现命令与适用范围详见 [`docs/case-studies.zh-CN.md`](docs/case-studies.zh-CN.md)：
+
+| 实测专题与样本基数 | 核心检出结果与量化观察 | 适用范围与原始收据 |
+| :--- | :--- | :--- |
+| **`openai/math` AI 数学手稿审计**：`721` 篇 `.tex` 手稿、`373` 个结果族与约 `277` 万行源码 | 随包 `lint-submission` 与 `research prepare` 在 `86.1 s` 内直接检出 **`141` 篇占 `19.6%` 含 `645` 条未引用悬空书目** `UNCITED_BIBLIOGRAPHY_ENTRY` 与 **`9` 篇含 `342` 处未解标签引用** `UNRESOLVED_REFERENCE`；配套语料研究脚本另统计出 **`448` 篇占 `62.1%` 摘要强结论缺定理 `\ref` 锚点**与 **`387` 篇占 `53.7%` 构成的 `593` 条伴随预印本互引边**，其中单篇命题 `3.1` 符号错误沿该链导致 `2` 篇 K3 Hodge 手稿一同撤回，`lean/formalization.yaml` 主结论独立手稿覆盖 `175/721` 占 `24.3%` 且 **`46/245`** 份说明标注核心条款 `not included` | 对 `microtype[final]` 保持零误报；`UNCITED_BIBLIOGRAPHY_ENTRY` 测度文末列目未被正文引用而非伪造外部 DOI，外部批跑脚本与第三方手稿语料不随安装包分发，详见[案例一全文](docs/case-studies.zh-CN.md) |
+| **四大 AI 顶会七份公开审稿快照 `2025–2027`**：主口径包括 `83,364` 篇去重投稿与 `276,114` 条官方正分评审；全镜像去重后为 `88,727` 篇 | **`NeurIPS 2026`** 全镜像六个队列的 `9,390` 篇投稿共 `29,480` 条评审。主轨录用队列有 `7,897` 篇有分稿，每篇有分稿平均收到 `3.13` 条评审。主轨评审词数中位数为 **`494` 词**，`2025` 年为 `389` 词。主轨全员同分率为 **`22.43%`**，比独立抽样基线 **`17.30%`** 高 `5.13` 个百分点，与 `2025` 年的 `5.04` 个百分点接近。立场论文轨按 `1–5` 分 `agreement` 量表单独统计。**`ICLR 2027`** 反驳后快照覆盖 `40,777` 篇有分稿，全员同分率为 **`25.92%`** 对基线 **`13.84%`**；独立的 `ICLR 2026` 主题词收据中，口头报告组的提及率为 **`48.2%`**，桌拒组为 **`63.6%`** | 离线描述性分群基线；全员同分率与主题词提及率不得直接换算为机器代审比例或论文硬伤率，见[v2 收据 JSON](https://github.com/xngg1021/academic-research-kernel/blob/main/docs/benchmarks/peer-review-forensics-2025-2027-v2.json) |
+| **`30` 例真实撤稿与统计误差回归集**：`16` 例冻结引文撤稿加 `14` 例统计与门禁 | 书目与撤稿轨 **`TP=10, TN=6, FP=0, FN=0`**；统计与门禁轨 **`TP=8, TN=5, FP=1, FN=0`**；合计 **`TP=18, TN=11, FP=1, FN=0`** | 公开披露 `S14` 即 `t(15)=2.3, p=.033` 在一位小数粗舍入点值复算下的唯一已知假阳性，`--offline` 对照 `v3.0.0` 冻结收据逐行校验实质结果，见[收据 JSON](https://github.com/xngg1021/academic-research-kernel/blob/main/docs/benchmarks/real-world-audit-benchmark-v1.json) |
+| **`60` 篇外部论文 `120` 条论断四臂消融**：配套外部评测包，由 `gpt-6.2-sol` 执行与 `gpt-6.2-astra` 复核 | 无状态工具组 `Arm-C` 在 `S1` 野生统计层实现零漏放即 **`29/30`**，而旧版硬门禁 `Arm-D` 得 `111/120` 且 `58/60` 完赛，对比自由问答 `116/120` 暴露了 `0.60` 标题词袋阈值碰撞 | 直接推动 `v3.1.0+` 对词项 Jaccard 不低于 `0.85` 的非逐字一致标题返回三值 `"uncheckable"`，硬门禁严格限定于精确数学与哈希不变量，见[案例四全文](docs/case-studies.zh-CN.md) |
+
+---
+
+## 三、七大工作流技能与任务分流表
+
+自 `3.0.0` 起将旧版按脚本拆分的十四项目录统一收拢为七项面向具体科研任务的技能：
 
 | 技能目录 | 具体任务与能力范围 | 常用子命令与 MCP 工具 |
-| --- | --- | --- |
-| [`skills/audit-paper`](skills/audit-paper/SKILL.md) | 核查单篇或双篇论文中的统计重算、表格守恒与复现清单，输出具体检查项与证据图记录，不直接包办整篇论文真伪裁定 | `research` 与 `table-forensics`、`repro-checklist` 与 `ledger` |
-| [`skills/verify-citations`](skills/verify-citations/SKILL.md) | 双源核对 DOI 与元数据，基于 SQLite 监控撤稿与新文献并定位开放获取全文；文献真实存在仅证明书目有效，需另行核对正文引述含义 | `verify-work` 与 `retraction-watch`、`collect-corpus` 与 `locate-oa` |
-| [`skills/audit-peer-review`](skills/audit-peer-review/SKILL.md) | 离线统计 OpenReview 公开评审分数、篇幅和同分率并盘点配套代码仓；输出数据分布与筛查线索，不直接判定评语公平性或 AI 作者身份 | `openreview-audit` 与 `repo-forensics`、`academic_openreview_audit` |
-| [`skills/meta-analysis`](skills/meta-analysis/SKILL.md) | 合并多项研究固定与随机效应量，执行亚组分解、加权最小二乘元回归与发表偏倚检验，整理引文图与综述表 | `meta-analyze` 与 `bibliography`、`academic_meta_analyze` |
-| [`skills/check-submission`](skills/check-submission/SKILL.md) | 投稿前检查**自己的待投稿稿件**：扫描多文件 LaTeX 与页数章节规则，核对双盲匿名残留与三线表渲染 | `lint-submission` 与 `sanitize-submission`、`generate-table` 与 `check-venue` |
-| [`skills/cross-review`](skills/cross-review/SKILL.md) | 组织**多个模型**对同一结论执行独立盲审、匿名质询与保留少数派证据的结构化复核，区别于分析历史会议审稿记录 | `cross-review` 与 `academic_cross_review` |
-| [`skills/compute-math`](skills/compute-math/SKILL.md) | 探测处理器、线程环境与已装科学计算库版本，生成实测 `ComputeReceipt` 回执并路由外部数理计算包 | `compute-probe` 与 `academic_scfabric_hardware_probe` |
-
-### 四个易混入口快速对照
-
-| 您手头的对象 | 对应技能入口 | 主要产出 |
-| --- | --- | --- |
-| 一篇需要核查的外部论文 | `audit-paper` | 带原文定位的统计、表格与复现检查清单 |
-| 一份准备投出的自有稿件 | `check-submission` | 格式页数与双盲匿名，以及论断锚点门禁报告 |
-| 一批已公开的会议审稿记录 | `audit-peer-review` | 分数直方图、词数分位数与筛查统计 |
-| 一个需要多模型交叉复核的结论 | `cross-review` | 聚类分歧清单与绑定哈希的复核收据 |
-
-**与常见开源科研工具的横向分工**：通用领域技能库如 `Scientific Agent Skills` 以及自动生成或文献问答工具如 `AI-Scientist` 与 `PaperQA` 侧重检索综述与草稿生成；垂直核查工具则分别深耕单一环节，例如支持桌面与网页多库引文核验的 `RefChecker` 及引文基准 `HALLMARK`，还有处理输入统计量舍入重算的 `statcheck` 与面向 `Claude Code + Codex` 审稿流程的 `Anti-Autoresearch`。`academic-research-kernel` 的定位是**跨宿主通用的独立 CLI 与 MCP 核查及 SQLite 证据状态内核**，在同一套事务契约下连接投稿前多文件 LaTeX 双盲门禁与投稿后统计重算、撤稿追踪及公开审稿快照复算，可与上述专精工具配合使用。
+| :--- | :--- | :--- |
+| [`skills/audit-paper`](skills/audit-paper/SKILL.md) | 核查外部论文的统计结果与复现清单。表格取证还检查分区守恒与存储带宽下界。 | `research` 与 `repro-checklist`；`ledger`；`table-forensics`；`academic_recompute_statistics` 与 `academic_table_forensics` |
+| [`skills/verify-citations`](skills/verify-citations/SKILL.md) | 双源核对 DOI 与元数据，基于 SQLite 监控撤稿与新文献并定位合法开放获取全文 | `verify-work` 与 `retraction-watch`、`collect-corpus` 与 `locate-oa` |
+| [`skills/audit-peer-review`](skills/audit-peer-review/SKILL.md) | 离线统计 OpenReview 公开评审分数、篇幅和同分基线并盘点配套代码仓 | `openreview-audit` 与 `repo-forensics`、`academic_openreview_audit` |
+| [`skills/meta-analysis`](skills/meta-analysis/SKILL.md) | 合并多项研究固定与随机效应量，执行亚组检验、加权最小二乘元回归与发表偏倚诊断 | `meta-analyze` 与 `bibliography`、`academic_meta_analyze` |
+| [`skills/check-submission`](skills/check-submission/SKILL.md) | 投稿前检查**自有待投稿稿件**：核对多文件 LaTeX 页数规范与双盲匿名残留，校验论断锚点并渲染三线表 | `lint-submission` 与 `sanitize-submission`、`generate-table` 与 `check-venue` |
+| [`skills/cross-review`](skills/cross-review/SKILL.md) | 组织多模型独立盲审、错位匿名质询与绑定哈希的保留少数派证据复核 | `cross-review` 与 `academic_cross_review` |
+| [`skills/compute-math`](skills/compute-math/SKILL.md) | 容错探测处理器与已装科学计算库环境，生成实测基准记录并路由数理计算任务 | `compute-probe` 与 `academic_scfabric_hardware_probe` |
 
 ---
 
-## 三、常用工作流、已验证范围与已知限制
+## 四、常用端到端工作流与本地验收门禁
 
-### 工作流一：核查外部论文、引文撤稿与多研究效应合并
+示例中的输入路径指向您自己的文件。`sanitize-submission` 只报告身份残留，不会改写投稿文件。`retraction-watch --live` 会发起网络请求。
 
 ```bash
-# 1. 解析本地 PDF 或多文件 LaTeX 包，校验提取数字并检查表格分区守恒
+# 工作流一：核查外部论文表格守恒，并在事务型 SQLite STRICT + WAL 状态库中追踪撤稿
 academic-research-kernel research prepare ./paper.pdf --project ./paper-state
-academic-research-kernel research finish --project ./paper-state --candidate ./candidate.json
 academic-research-kernel table-forensics --input ./table-spec.json
-
-# 2. 双源核查引文与更正记录、定位合法开放获取全文，并用 SQLite 追踪撤稿状态
-academic-research-kernel verify-work "10.1038/nature14539" --check-updates
-academic-research-kernel locate-oa "10.1038/nature14539" --email "you@example.edu" --fallback-openalex
 academic-research-kernel retraction-watch --dois "10.1038/nature14539" --state-db ./watch.sqlite3 --live
 
-# 3. 多研究效应量合并与异质性 Q / I^2 / tau^2 及 Egger 偏倚检验
-academic-research-kernel meta-analyze --input ./studies.json
-```
-
-### 工作流二：自有 LaTeX 与 PDF 稿件投稿前门禁
-
-```bash
-# 1. 查看内置会刊页数与章节规范，或从证据图导出已就绪的 % ark:claim=<id> 锚点
-academic-research-kernel check-venue --list-venues
-academic-research-kernel check-venue --export-ceg-anchors ./ceg.json
-
-# 2. 将实验 JSON 收据按精确十进制舍入渲染为 LaTeX booktabs 三线表
-academic-research-kernel generate-table ./results-receipt.json --caption "Main Results" --label "tab:main"
-
-# 3. 在受控隔离子进程中扫描源码与编译后 PDF 的 /Info 字典及 XMP 流
+# 工作流二：扫描自有投稿的身份残留，再检查多文件 LaTeX 与已编译 PDF
 academic-research-kernel sanitize-submission ./submission-dir --forbidden-token "Author Name"
-
-# 4. 运行投稿前门禁：解析嵌套 \input/\subfile/\import 与声明书目，核对正文共享页计页与 CEG 绑定
 academic-research-kernel lint-submission ./submission-dir/main.tex \
   --venue iclr --phase submission --pdf ./submission-dir/main.pdf \
   --ceg ./ceg.json --require-ceg-binding --check-academic-style
 ```
 
-**开发回归集结果与已知限制**：
-- 在 30 例离线开发回归集 [real-world-audit-benchmark-v1.json](docs/benchmarks/real-world-audit-benchmark-v1.json) 中，16 例冻结快照引文与撤稿样本重放结果为 `TP=10, TN=6, FP=0, FN=0`，12 例 Nuijten 与 Bakker 已发表统计观测加 2 例仓内门禁样本重放结果为 `TP=8, TN=5, FP=1, FN=0`，合计 `TP=18, TN=11, FP=1, FN=0`。
-- **已知舍入限制说明**：当前 `recompute.py` 按报告的统计量点值核对 $p$ 值舍入区间，尚未对一位小数粗舍入统计量做双侧区间展开，样本 `S14` 即 `t(15)=2.3, p=.033` 会产生该集合中唯一一例已知假阳性 `FP=1`，实务中需结合原文有效数字人工复核。双盲匿名检查中，未携带作者标识或自建仓库表述的普通第三方公共链接仅输出 `warning` 人工待查提示，避免正常引用公共开源库时被硬阻断。
-
----
-
-## 四、四个 AI 会议系列五个公开审稿快照案例：2025 至 2027
-
-运行 [run_peer_review_and_incidence_benchmarks.py](tools/benchmarks/run_peer_review_and_incidence_benchmarks.py) 对 `papercopilot/paperlists@181a85021c63ab26745c42ed70a9d9ea7b57ad7e` 冻结修订下的四个 AI 会议系列、五个年份公开快照执行分轨道与分状态统计，主比较口径共覆盖 `74,637` 篇去重投稿、`72,289` 篇含正分论文与 `248,174` 条有效官方评审，原始字节哈希、排除分项与重放脚本见 [peer-review-forensics-2025-2027-v1.json](docs/benchmarks/peer-review-forensics-2025-2027-v1.json)：
-
-| 快照与主比较范围 | 含正分稿件数 $N$ | 有效评审数及篇均评分数 | 论文均分均值与合法量表 | 评审词数中位数：`conf=2` 对 `conf=4` | 全员同分率与独立抽样基线 |
-| --- | ---: | ---: | --- | --- | ---: |
-| **ICLR 2026** 公开投稿快照共 `19,813` 篇，单列 `1,319` 条零分 | 19,454 | 74,540，篇均 `3.83` | `4.26`，2至10偶分制 | `391`：`328` 对 `409` | **8.13%** 即 `1,578/19,412`，基线 `5.07%` |
-| **ICLR 2027** 答辩期公开快照共 `42,790` 篇 | 40,801 | 126,369，篇均 `3.10` | `2.06`，1至4整数制 | `429`：`405` 对 `451` | **23.90%** 即 `9,752/40,801`，基线 `19.80%` |
-| **ICML 2026** 主轨公开录用快照，含 `334` 条 6 分 | 6,341 | 24,378，篇均 `3.84` | `4.15`，1至6整数推荐制 | `345`：`298` 对 `364` | **16.53%** 即 `1,048/6,341`，基线 `12.35%` |
-| **NeurIPS 2025** 主轨录用快照，原镜像共 `6,212` 条* | 5,275 | 21,301，篇均 `4.04` | `4.34`，1至6整数评分制 | `389`：`330.5` 对 `409.5` | **14.01%** 即 `739/5,275`，基线 `8.97%` |
-| **COLM 2025** 主轨录用快照，镜像不含词数字段 | 418 | 1,586，篇均 `3.79` | `6.50`，1至10整数评分制 | 镜像未收录词数 | **7.89%** 即 `33/418`，基线 `5.46%` |
-
-*\*快照范围说明*：`nips/nips2025.json` 原始镜像共 `6,212` 条公开记录，除上表所列主轨录用稿 `5,275` 篇外，其余互斥的 `937` 条记录由数据集与基准轨 `591` 条与立场论文轨 `95` 条，外加主轨主动公开的拒稿 `251` 条组成；三轨公开拒稿合计 `400` 条，其中 `149` 条已含于上述两个非主轨内，另有 `74` 篇立场轨论文贡献全部 `125` 个大于 `6` 的评分。这 `937` 条非主轨录用记录已完整保留在收据的 `mirror_cohort_breakdown` 字段中，不作静默剔除。
-
-1. **量表压缩、篇均评审人数下降与同分基线变化**：ICLR 2027 快照在分制压成 `1–4` 四档后有 `57.36%` 的评分落在 `2` 分，同时每篇有分稿件的平均有效评审人数由 2026 年的 `3.83` 人降至 `3.10` 人，多审稿人稿件最常见评审数由 `4` 人变为 `3` 人。在该经验边际独立抽样零模型下，同分基线 $\sum_k p_k^m$ 本身即由 **`5.07%`** 升至 **`19.80%`**，同期观测到的全员同分率由 **`8.13%`** 升至 **`23.90%`**。该零模型对照仅提供结构基线参考而不识别跨年真实成因，全员同分率不得直接换算为机器审稿占比或审稿人串谋比例。
-2. **自报把握度与审稿词数分布**：在含词数字段的四份快照中，自报 `confidence=2` 的评语词数中位数均低于 `confidence=4`，例如 ICLR 2026 为 `328` 词对 `409` 词，ICML 2026 为 `298` 词对 `364` 词，NeurIPS 2025 主轨录用快照为 `330.5` 词对 `409.5` 词，ICLR 2027 为 `405` 词对 `451` 词。同期 ICML 2026 程序委员会在官方通报中单独披露查处了 `398` 名违反审稿规定的互惠违规者并桌拒 `497` 篇关联稿件。
-3. **指定字段主题词项提及率筛查**：在关联 `insomnia7/iclr2026_stats@50507ab3` 核验的 `19,473` 篇 ICLR 2026 有分投稿与 `75,769` 条官方评审中，见 [iclr2026-openreview-incidence-receipt.json](docs/benchmarks/iclr2026-openreview-incidence-receipt.json)，对 `Weaknesses` 与 `Questions` 字段运行五类主题词正则筛查，至少命中一类主题词的稿件比例在 Oral 中为 **`48.2%`**，Poster 为 **`54.0%`**，拒稿为 **`59.8%`**，带评语桌拒为 **`63.6%`**，全量有分稿件合计 **`59.0%`**。该比例反映指定字段的主题词项提及率，不等同于存在科学硬伤的论文比例。
-
----
-
-## 五、状态库结构、安全隔离与本地验收及许可证
-
-1. **事务化 `SQLite STRICT + WAL` 状态内核**：由 `ResearchStateDB` 统一管理外键约束与 `SAVEPOINT` 原子回滚，内置 `application_id = 0x41524B33` 与 `user_version = 4` 身份迁移保护，实施全部 `26` 类受管产物 Schema 校验与单论断外层绑定的目标归属及布尔判定归一化校验，并提供有向无环谱系追踪与 `applied_seq` 及 `confirmed_seq` 双序号撤稿状态机。
-2. **受控子进程 PDF 解析与公网 DNS 锁定**：读取不可信 PDF 时全程运行在带超时上限的 `python -I -c` 隔离子进程中；外部 HTTP 请求统一经过 `controlled_urlopen`，禁用环境变量代理并在建连前锁定公网解析地址，MCP 双盲扫描接口默认将命中内容遮蔽为 `[REDACTED]`。
-3. **开放接口规则与本地验收命令**：`doctor` 全程离线运行，`OpenAlex` 支持匿名首屏查询，`Unpaywall` 通过 `--email` 或 `UNPAYWALL_EMAIL` 提供联系邮箱并支持 `--fallback-openalex`。命令行完整兼容 `2.4.x` 旧版子命令别名，旧版 JSON 撤稿监控文件可通过 `retraction-watch --import-legacy-json old-watch.json --state-db watch.sqlite3` 一次性导入，详见 [CHANGELOG.md](CHANGELOG.md)。
+这些命令须在开发检出目录运行。装包验收分别在两个隔离虚拟环境中检查直接构建的 wheel 与从源码包重建的 wheel：
 
 ```bash
 uv lock --check
 uv run --frozen --extra qa --extra research pytest -q tests
 uv build --no-create-gitignore
 uv run --frozen --extra qa --no-editable python -m twine check --strict dist/*
-PYTHONPATH=src python -m academic_research_kernel.release_gate --package-acceptance --dist dist
+uv run --frozen --extra qa --extra research python -m academic_research_kernel.release_gate --package-acceptance --dist dist
 ```
 
-### 许可证
+---
 
-本仓库受保护的项目材料在 [LICENSE-APPLICATION.md](LICENSE-APPLICATION.md) 规定范围内适用 **Source Lineage License 1.0**，标识符为 `LicenseRef-Source-Lineage-1.0`；来源谱系与保留上游 MIT 文件的 SHA-256 清单见 [SLL-APPLICATION.json](SLL-APPLICATION.json) 与 [SOURCE-LINEAGE.md](SOURCE-LINEAGE.md)，以及 [LICENSE-HISTORY.md](LICENSE-HISTORY.md) 与 [REPOSITORY-IDENTITY.md](REPOSITORY-IDENTITY.md)。SLL 1.0 允许学术与商业自由使用及修改，同时允许重分发与闭源扩展，前提是保留规定的许可与来源声明；单纯通过网络提供服务而不分发软件副本不会触发署名义务，[tests/upstream/LICENSE](tests/upstream/LICENSE) 等第三方测试文件继续适用各自原有许可证。
+## 五、作者与许可证
+
+作者为 Junfu Shi，笔名 SJF，GitHub 账号 `xngg1021`。本仓库受保护的项目材料在 [LICENSE-APPLICATION.md](LICENSE-APPLICATION.md) 规定范围内适用 **Source Lineage License 1.0**，标识符为 `LicenseRef-Source-Lineage-1.0`；来源谱系与保留上游 MIT 文件的 SHA-256 清单见 [SLL-APPLICATION.json](SLL-APPLICATION.json) 与 [SOURCE-LINEAGE.md](SOURCE-LINEAGE.md)，以及 [LICENSE-HISTORY.md](LICENSE-HISTORY.md) 与 [REPOSITORY-IDENTITY.md](REPOSITORY-IDENTITY.md)。SLL 1.0 允许学术与商业自由使用及修改，同时允许重分发与闭源扩展，前提是保留规定的许可与来源声明；单纯通过 `pip` 或 `uv` 安装并在本地运行或提供网络服务且不对外分发受保护副本时，调用方自有仓库无需开源也无需附加服务署名；若对外分发未修改或修改后的受保护材料，须按 [LICENSE](LICENSE) 第 `3.2` 条与第 `4` 至第 `6` 条表明 SLL 1.0 继续适用于相关上游权利，随附未修改的 [LICENSE](LICENSE) 全文，保留所附相关的版权许可声明与免责声明及来源谱系信息，见 [LICENSE-APPLICATION.md](LICENSE-APPLICATION.md) 与 [SOURCE-LINEAGE.md](SOURCE-LINEAGE.md)，并在分发修改材料时标明已作修改且保留既有的在先修改说明；较大作品的附加条款不得限制或覆盖本许可证就受保护材料授予的权利，分发亦不得歪曲来源谱系或暗示原作者背书与官方地位。本段仅为非规范性导读，[tests/upstream/LICENSE](tests/upstream/LICENSE) 等第三方测试文件继续适用各自原有许可证。

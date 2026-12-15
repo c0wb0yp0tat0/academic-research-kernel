@@ -34,7 +34,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "text", "normalized_text", "claim_type", "claim_digest"],
+        "required": ["id", "text", "normalized_text", "claim_digest"],
         "properties": {
           "id": {"type": "string"},
           "text": {"type": "string"},

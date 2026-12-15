@@ -23,7 +23,7 @@ import stat
 import threading
 import time
 from types import MappingProxyType
-from typing import Any, Iterator, Optional
+from typing import Any, Iterator, Mapping, Optional
 
 _SQLITE_INIT_LOCK = threading.RLock()
 _REPARSE_ATTR = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
@@ -31,6 +31,160 @@ _MAX_FREEZE_DEPTH = 64
 
 ARK_SQLITE_APP_ID = 0x41524B33  # 'ARK3'
 ARK_SQLITE_USER_VERSION = 4
+
+
+def identifier_error(value: Any, field: str) -> str | None:
+    if not isinstance(value, str) or not value or value != value.strip():
+        return f"{field} must be a non-empty, unpadded string: {value!r}"
+    if re.search(r"[\x00-\x1f\x7f-\x9f\ud800-\udfff]", value):
+        return f"{field} must not contain control/newline characters or surrogate code points: {value!r}"
+    return None
+
+
+def require_identifier(value: Any, field: str) -> str:
+    if type(value) is not str:
+        raise TypeError(f"{field} must be str, got {type(value).__name__}: {value!r}")
+    if error := identifier_error(value, field):
+        raise ValueError(error)
+    return value
+
+_CEG_ROWS = {
+    "claims": "id claim_id",
+    "evidence_anchors": "id evidence_id anchor_id",
+    "evidence": "id evidence_id anchor_id",
+    "support_edges": "claim_id target_claim_id target evidence_id source_id source",
+    "edges": "claim_id target_claim_id target evidence_id source_id source",
+    "claim_relations": "source_claim_id src_claim_id target_claim_id dst_claim_id",
+    "uncertainties": "item_id subject_id",
+}
+_LEDGER_ROWS = {
+    "decisions": "id decision_id context_work_id artifact_id",
+    "bases": "decision_id basis_id",
+    "forks": "decision_id alternative_id",
+    "state_events": "event_id decision_id caused_by alternative_ref superseded_by_id",
+    "corrections": "correction_id decision_id",
+    "uncertainties": "item_id subject_id",
+}
+_LINEAGE_ROWS = {
+    "entities": "id",
+    "activities": "id script_id",
+    "edges": "source_id target_id activity_id",
+    "trace_steps": "activity_id",
+}
+_INLINE_LINEAGE_ROWS = {
+    "entities": "id entity_id artifact_id",
+    "activities": "id activity_id script_id",
+    "edges": "child_id parent_id source_id target_id activity_id derived_id entity_id used_id",
+    "derivations": "child_id parent_id source_id target_id activity_id derived_id entity_id used_id",
+}
+
+
+def document_identifier_errors(doc: Any, kind: str) -> list[str]:
+    """Check protocol-defined slots only, not recursively named business metadata/prose."""
+    if not isinstance(doc, Mapping):
+        return []
+    errors: list[str] = []
+
+    def check(value, path):
+        if err := identifier_error(value, path):
+            errors.append(err)
+
+    def fields(obj, names, prefix=""):
+        if isinstance(obj, Mapping):
+            for name in names.split():
+                if name in obj:
+                    check(obj[name], prefix + name)
+
+    def elements(obj, keys, prefix=""):
+        for key in keys.split():
+            if isinstance(obj.get(key), (list, tuple)):
+                for i, value in enumerate(obj[key]):
+                    check(value, f"{prefix}{key}[{i}]")
+
+    if kind == "claim_evidence_graph":
+        # The semantic validator also accepts an older wrapped/mapping representation.
+        root = doc.get("ceg")
+        root = root if isinstance(root, Mapping) else doc
+        fields(root, "graph_id")
+        groups, keyed = _CEG_ROWS, ("claims", "evidence_anchors", "evidence")
+    elif kind == "decision_ledger":
+        root = doc
+        fields(root, "ledger_id")
+        if isinstance(root.get("verification_manifest"), Mapping):
+            for key in root["verification_manifest"]:
+                check(key, "verification_manifest artifact/claim key")
+        groups, keyed = _LEDGER_ROWS, ()
+    elif kind == "lineage_receipt":
+        root = doc
+        fields(root, "receipt_id target_id")
+        elements(root, "root_ancestors")
+        groups, keyed = _LINEAGE_ROWS, ()
+    elif kind == "inline_lineage":
+        root = doc
+        groups, keyed = _INLINE_LINEAGE_ROWS, ("entities", "activities")
+    else:
+        return []
+
+    for group, identifiers in groups.items():
+        rows = root.get(group)
+        if rows is None and kind == "claim_evidence_graph" and group in ("evidence_anchors", "evidence", "support_edges"):
+            rows = doc.get(group)
+        if isinstance(rows, Mapping):
+            if group in keyed:
+                for key in rows:
+                    check(key, f"{group} key")
+            rows = rows.items()
+        elif isinstance(rows, (list, tuple)):
+            rows = enumerate(rows)
+        else:
+            continue
+        for i, row in rows:
+            if not isinstance(row, Mapping):
+                continue
+            prefix = f"{group}[{i!r}]."
+            fields(row, identifiers, prefix)
+            # The portable CEG contract preserves explicit empty work annotations as
+            # an absence marker, not an identifier (see schema-attribute round trips).
+            if kind == "claim_evidence_graph":
+                work = {"claims": "target_work_id", "evidence_anchors": "source_work_id", "evidence": "source_work_id"}.get(group)
+                if work is not None and work in row and row[work] != "":
+                    check(row[work], prefix + work)
+            if group == "claim_relations":
+                elements(row, "evidence_refs", prefix)
+            if group == "trace_steps":
+                elements(row, "inputs outputs", prefix)
+            fields(row.get("receipt_ref"), "receipt_id", prefix + "receipt_ref.")
+            meta = row.get("metadata")
+            if isinstance(meta, Mapping):
+                # Null is the existing explicit absence of an optional metadata binding.
+                for field in ("artifact_id", "execution_id", "ingest_bound_claim_id"):
+                    if meta.get(field) is not None:
+                        check(meta[field], prefix + "metadata." + field)
+    return errors
+
+
+def prepare_atomic_artifact_batch(items: list[Any]) -> list[Any]:
+    """Validate all caller IDs before the first INSERT, not merely before each item."""
+    checked = []
+    for i, item in enumerate(items):
+        if not isinstance(item, Mapping):
+            raise TypeError(f"items[{i}] must be an object/mapping")
+        require_identifier(item.get("artifact_id"), "artifact_id")
+        parents = tuple(require_identifier(p, "parent_id") for p in (item.get("parents") or ()))
+        kind = item.get("kind")
+        errors = document_identifier_errors(item.get("payload"), kind.strip() if isinstance(kind, str) else "")
+        for arg in ("receipts", "content_payloads"):
+            registry = item.get(arg)
+            if isinstance(registry, Mapping):
+                for key, value in registry.items():
+                    if err := identifier_error(key, f"{arg} key"):
+                        errors.append(err)
+                    if arg == "receipts" and isinstance(value, Mapping) and value.get("protocol") == "lineage-receipt-1.0":
+                        errors.extend(document_identifier_errors(value, "lineage_receipt"))
+        if errors:
+            raise ValueError("; ".join(errors[:5]))
+        checked.append({**item, "parents": parents})
+    return checked
 
 
 class ImmutableStateError(ValueError):

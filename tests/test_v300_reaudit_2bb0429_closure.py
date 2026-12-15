@@ -73,7 +73,9 @@ def _make_wheel_from_source(dest: Path, *, mutate_files=None) -> Path:
         b"Wheel-Version: 1.0\nGenerator: test\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
     )
     files[f"{dist_info}/entry_points.txt"] = (
-        b"[console_scripts]\nacademic-research-kernel = academic_research_kernel.cli:main\n"
+        b"[console_scripts]\n"
+        b"academic-research-kernel = academic_research_kernel.cli:main\n"
+        b"academic-research-kernel-mcp = academic_research_kernel.mcp_server:main\n"
     )
     for lic_rel in proj.get("license-files") or ():
         lic_norm = str(lic_rel).replace("\\", "/").lstrip("./")
@@ -1594,3 +1596,40 @@ def test_v300_p1_r1_and_p1_r2_final_closeout(tmp_path: Path, monkeypatch: pytest
             assert f"# -> {norm_str}" in rp.read_text(encoding="utf-8")
 
     mcp_server.reset_session_db()
+
+
+@pytest.mark.parametrize(("prefix", "budget"), [
+    (["academic-research-kernel"], 30),
+    (["uvx", "academic-research-kernel"], 30),
+    (["uvx", "--no-cache", "--python", "3.12", "academic-research-kernel@3.2.0"], 180),
+    ([str(Path("bin") / "uvx.exe"), "--no-cache", "academic-research-kernel"], 180),
+])
+def test_distribution_smoke_bounds_each_process(monkeypatch, prefix, budget):
+    calls = []
+
+    def run(cmd, *, timeout, **kwargs):
+        assert cmd[:len(prefix)] == prefix
+        action = cmd[len(prefix)]
+        calls.append((action, timeout))
+        if action == "mcp":
+            raise subprocess.TimeoutExpired(cmd, timeout)
+        if action == "research":
+            target = Path(cmd[-1])
+            target.mkdir()
+            (target / "SKILL.md").touch()
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({
+            "version": "3.2.0", "status": "ok", "schema_resources": {"count": 26},
+        }))
+
+    monkeypatch.setattr(subprocess, "run", run)
+    with pytest.raises(subprocess.TimeoutExpired):
+        release_gate.main(["--distribution-smoke", "--expected-version", "3.2.0", "--", *prefix])
+    assert calls == [(action, budget) for action in ("--version", "doctor", "research", "mcp")]
+
+
+def test_installed_standalone_mcp_timeout_stays_bounded():
+    cmd = ["academic-research-kernel-mcp"]
+    with mock.patch.object(subprocess, "run", side_effect=subprocess.TimeoutExpired(cmd, 30)) as run:
+        with pytest.raises(subprocess.TimeoutExpired):
+            release_gate.run_standalone_mcp_smoke(cmd, "3.2.0")
+    assert run.call_args.kwargs["timeout"] == 30

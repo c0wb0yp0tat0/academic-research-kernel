@@ -11,6 +11,6 @@ This upstream intake policy does not restrict use, independent modification or r
 Wholesale proposals from a single external model follow a recorded discipline, added 2026-09-17 after the agenda audit:
 
 1. Before adoption, the maintainer writes down their own prior ranking and expectations in a dated note, so external influence is measurable afterwards.
-2. The proposal passes the five-model review panel (skills/cross-review-five) before implementation. Overnight wholesale adoption is recorded in the risk log.
+2. The proposal passes the multi-model review panel (`skills/cross-review`) before implementation. Overnight wholesale adoption is recorded in the risk log.
 3. Quantitative claims inside a proposal ship with a machine-readable grouping and a recompute script; numbers without a reproducible artifact must not be cited as evidence (research plan, section 8).
 4. Rejections and their reasons are recorded in the audit trail. A rejection record is evidence that decision space stayed open.
