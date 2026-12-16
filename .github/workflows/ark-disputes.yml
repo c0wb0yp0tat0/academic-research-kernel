@@ -28,6 +28,8 @@ jobs:
           uv pip install -q --exclude-newer 2100-01-01 "jsonschema>=4.23,<5"
       - name: force a contradiction, then keep the dispute
         shell: bash
+        env:
+          RUN_SCOPE: ${{ matrix.os }}
         run: |
           . .venv/bin/activate 2>/dev/null || . .venv/Scripts/activate
           python tools/probes/contradiction_probe.py || true
