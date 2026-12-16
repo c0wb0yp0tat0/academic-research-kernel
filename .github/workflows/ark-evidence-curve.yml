@@ -32,6 +32,11 @@ jobs:
         run: |
           . .venv/bin/activate 2>/dev/null || . .venv/Scripts/activate
           python tools/probes/evidence_curve.py
+      - name: emit the run's own claim
+        shell: bash
+        run: |
+          . .venv/bin/activate 2>/dev/null || . .venv/Scripts/activate
+          python tools/emit_claim.py armK.json "K-${{ matrix.os }}" ark-curve.db
       - uses: actions/upload-artifact@v4
         with:
           name: evidence-curve-${{ strategy.job-index }}
