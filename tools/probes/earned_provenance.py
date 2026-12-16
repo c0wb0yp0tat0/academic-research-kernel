@@ -87,7 +87,8 @@ def rows(db: Path, table: str):
 
 
 def main() -> int:
-    work = Path(tempfile.mkdtemp(prefix="earned_"))
+    work = Path.cwd() / f"_earned_{int(time.time())}"
+    work.mkdir(parents=True, exist_ok=True)
     db = work / "earned.db"
     s = Server()
     steps = {}
