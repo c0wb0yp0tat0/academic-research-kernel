@@ -1,0 +1,4 @@
+[
+  {"id": "ref-strict", "executor": "command", "cmd": ["python", "reference_seat.py", "strict", "{prompt_path}"]},
+  {"id": "copycat", "executor": "command", "cmd": ["python", "copycat_seat.py", "{prompt_path}"]}
+]
