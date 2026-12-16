@@ -29,7 +29,8 @@ def main() -> int:
     db = sys.argv[2] if len(sys.argv) > 2 else "ark-disputes.db"
     prefix = sys.argv[3] if len(sys.argv) > 3 else "D"
     scope = os.environ.get("RUN_SCOPE", "").strip()
-    art_id = f"{prefix}-REG" + (f"-{scope}" if scope else "")
+    scope_slug = "".join(c if c.isalnum() else "-" for c in scope)[:24]
+    art_id = f"{prefix}-REG" + (f"-{scope_slug}" if scope else "")
     registry = json.loads((stream / "issue-registry.json").read_text(encoding="utf-8"))
     contradictions = registry.get("contradictions") or []
 
@@ -49,7 +50,7 @@ def main() -> int:
             continue
         ids = []
         for j, side in enumerate(claims[:2], 1):
-            cid = f"{prefix}-{i:02d}-{j}"
+            cid = f"{prefix}-{scope_slug}-{i:02d}-{j}" if scope else f"{prefix}-{i:02d}-{j}"
             rr = ark("--db", db, "--action", "add-claim", "--claim-id", cid,
                      "--claim-type", "empirical_finding",
                      "--text", "%s asserts: %s" % (side.get("model"), side.get("claim")),
