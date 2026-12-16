@@ -31,6 +31,8 @@ jobs:
           academic-research-kernel cross-review stream --stage challenge --task fixtures/task.md --mode standard
           academic-research-kernel cross-review stream --stage synthesize --task fixtures/task.md --mode standard
         continue-on-error: true
+      - name: findings must satisfy the kernel's own review-finding schema
+        run: python tools/validate_findings.py
       - name: compare seats (reference pair, and any model seat present)
         shell: bash
         run: |
