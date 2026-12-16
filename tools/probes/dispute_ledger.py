@@ -28,11 +28,13 @@ def main() -> int:
     stream = Path(sys.argv[1] if len(sys.argv) > 1 else "stream")
     db = sys.argv[2] if len(sys.argv) > 2 else "ark-disputes.db"
     prefix = sys.argv[3] if len(sys.argv) > 3 else "D"
+    scope = os.environ.get("RUN_SCOPE", "").strip()
+    art_id = f"{prefix}-REG" + (f"-{scope}" if scope else "")
     registry = json.loads((stream / "issue-registry.json").read_text(encoding="utf-8"))
     contradictions = registry.get("contradictions") or []
 
     digest = hashlib.sha256((stream / "issue-registry.json").read_bytes()).hexdigest()
-    r = ark("--db", db, "--action", "register-artifact", "--artifact-id", f"{prefix}-REG",
+    r = ark("--db", db, "--action", "register-artifact", "--artifact-id", art_id,
             "--artifact-kind", "data_snapshot",
             "--payload-json", json.dumps({"sha256": digest, "path": str(stream / "issue-registry.json").replace("\\", "/"),
                                           "contradictions": len(contradictions)}))
@@ -51,7 +53,7 @@ def main() -> int:
             rr = ark("--db", db, "--action", "add-claim", "--claim-id", cid,
                      "--claim-type", "empirical_finding",
                      "--text", "%s asserts: %s" % (side.get("model"), side.get("claim")),
-                     "--artifact-id", f"{prefix}-REG", "--locator", f"I{i:02d}/{side.get('model')}")
+                     "--artifact-id", art_id, "--locator", f"I{i:02d}/{side.get('model')}")
             if rr.returncode != 0:
                 print("claim refused", cid, (rr.stderr or rr.stdout)[-200:])
                 return 1
