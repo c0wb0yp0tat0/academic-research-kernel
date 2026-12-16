@@ -36,10 +36,11 @@ or borrowed; it has to be produced. The tamper check is what makes that true, an
 strict enough that a faithful reconstruction still fails — the caller cannot know the
 canonical form well enough to fake it.
 
-## Two edges worth knowing
+## Three edges worth knowing
 
 - A file-backed ledger needs `ARK_EXECUTION_KEY_HEX` (64 hex characters); without it the
   kernel refuses to mint persistent execution receipts.
+- MCP `db_path` is **workspace-confined**: a ledger outside the workspace root is refused with *"Path escapes workspace root"*, which is what a CI probe hits the moment it uses the system temp directory.
 - `validate-ceg --strict-provenance` on an **empty** ledger returns `valid: true` with
   zero edges — the gate is vacuous when there is nothing to check, so a green result
   only means something once claims exist.
