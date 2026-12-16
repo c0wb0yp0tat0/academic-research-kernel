@@ -101,8 +101,10 @@ def main() -> int:
             "name": "research_artifact_ingest",
             "arguments": {"db_path": str(db), "artifact_id": "A1", "kind": "data_snapshot",
                           "payload": {"path": "repo", "n": 1}}}))
-        s.call("tools/call", {"name": "academic_recompute_statistics",
-                              "arguments": {"db_path": str(db), "t_stat": 2.5, "df": 20, "p_value": 0.02}})
+        steps["recompute"] = payload(s.call("tools/call", {
+            "name": "academic_recompute_statistics",
+            "arguments": {"db_path": str(db), "t_stat": 2.5, "df": 20, "p_value": 0.02}}))
+        steps["recompute_error"] = (steps["recompute"] or {}).get("error") if isinstance(steps.get("recompute"), dict) else None
         execs = rows(db, "kernel_executions")
         steps["kernel_executions"] = len(execs)
         if not execs:
