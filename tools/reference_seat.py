@@ -30,6 +30,12 @@ def verdict(statement: str, ev: dict) -> tuple[str, str]:
     """Return (verdict, reason). Every branch names the file it read."""
     s = statement.lower()
 
+    if "single" in s and "digest" in s:
+        d = ev.get("federated-summary.json")
+        if d and d.get("same_digest"):
+            return "SUPPORTED", "federated-summary.json: forward and reverse give the same graph_digest"
+        return "UNCERTAIN", "no federated summary beside the task"
+
     if "602" in s or "464" in s:
         d = ev.get("federated-summary.json")
         if d and d.get("claims") == 602 and d.get("edges") == 464:
