@@ -1,0 +1,43 @@
+name: ark-armL
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ark-armL.yml', 'tools/probes/armL.py']
+permissions:
+  contents: read
+jobs:
+  armL:
+    name: arm L / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: the corpus under test
+        run: git clone --depth 1 https://github.com/c0wb0yp0tat0/the-elephant.git tree
+      - uses: astral-sh/setup-uv@v5
+      - name: pinned interpreter + ARK 3.2.0
+        shell: bash
+        run: |
+          set -e
+          uv venv --python 3.12 .venv
+          if [ -f .venv/bin/activate ]; then . .venv/bin/activate; else . .venv/Scripts/activate; fi
+          uv pip install -q --no-deps --exclude-newer 2100-01-01 academic-research-kernel==3.2.0
+          uv pip install -q --exclude-newer 2100-01-01 "jsonschema>=4.23,<5"
+      - name: measure the corpus
+        shell: bash
+        run: |
+          . .venv/bin/activate 2>/dev/null || . .venv/Scripts/activate
+          python tools/probes/armL.py tree
+          python tools/emit_claim.py armL.json "L-${{ matrix.os }}" ark-armL.db
+      - uses: actions/upload-artifact@v4
+        with:
+          name: armL-${{ strategy.job-index }}
+          path: |
+            armL.json
+            ark-armL.db
+            claim.json
