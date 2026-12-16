@@ -1,0 +1,27 @@
+{
+  "unicode_same_id": {
+    "rc": 0,
+    "refused": false,
+    "message": "{\n  \"status\": \"imported\",\n  \"imported_claims\": 0,\n  \"imported_support_edges\": 0,\n  \"imported_claim_relations\": 0\n}",
+    "digest_nfc": "8dca470cc959920ee7762de6d444779ed5c9abb562068fc039db6e3b825e98c3",
+    "digest_nfd": "8dca470cc959920ee7762de6d444779ed5c9abb562068fc039db6e3b825e98c3",
+    "digests_equal": true
+  },
+  "unicode_diff_ids": {
+    "rc": 0,
+    "accepted": true,
+    "message": "{\n  \"status\": \"imported\",\n  \"imported_claims\": 1,\n  \"imported_support_edges\": 1,\n  \"imported_claim_relations\": 0\n}"
+  },
+  "names": {
+    "digest_ids_c1c2": "a08d539b97f23ea483e1ea749eae2758b25338696e13c69ccc3eaea58e1a54a0",
+    "digest_ids_x1x2": "f604f91d0e789fac05d5ef00a843b5b5e91e5086f5ea502d8dfc4f9d3365bc2b",
+    "names_matter": true
+  },
+  "whitespace": {
+    "rc": 0,
+    "refused": false,
+    "message": "{\n  \"status\": \"imported\",\n  \"imported_claims\": 0,\n  \"imported_support_edges\": 0,\n  \"imported_claim_relations\": 0\n}"
+  },
+  "nfc_codepoints": 4,
+  "nfd_codepoints": 5
+}
