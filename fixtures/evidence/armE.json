@@ -1,0 +1,35 @@
+{
+  "a_then_b": {
+    "rcs": [
+      0,
+      1
+    ],
+    "messages": [
+      "{\n  \"status\": \"imported\",\n  \"imported_decisions\": 3,\n  \"imported_corrections\": 0\n}",
+      "{\n  \"status\": \"error\",\n  \"command\": \"ledger\",\n  \"error\": \"Decision collision: merging state_events would produce non-mon"
+    ],
+    "decisions": 3,
+    "digest": "9f0f1b806a403211fd04172ea6eef79bf54b5094b32cfa6f638457d542e5ff12",
+    "ledger_id": "dl-9f0f1b806a403211"
+  },
+  "b_then_a": {
+    "rcs": [
+      0,
+      1
+    ],
+    "messages": [
+      "{\n  \"status\": \"imported\",\n  \"imported_decisions\": 3,\n  \"imported_corrections\": 0\n}",
+      "{\n  \"status\": \"error\",\n  \"command\": \"ledger\",\n  \"error\": \"Decision collision: merging state_events would produce non-mon"
+    ],
+    "decisions": 3,
+    "digest": "20a947d40630950a39236f8dacca338b59d813bd50958c132b36e11f1f062d65",
+    "ledger_id": "dl-20a947d40630950a"
+  },
+  "commutative": false,
+  "conflict": {
+    "rc": 1,
+    "out": "{\n  \"status\": \"error\",\n  \"command\": \"ledger\",\n  \"error\": \"Decision collision on import for 'a0': differs from existing DB history\",\n  \"hint\": \"Check inputs for step \\\"ledger\\\" or run: academic-research-kernel doctor\"\n}",
+    "decisions_after": 3
+  },
+  "expected_decisions": 6
+}
