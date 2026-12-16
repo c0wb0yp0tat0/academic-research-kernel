@@ -32,6 +32,11 @@ jobs:
         run: |
           . .venv/bin/activate 2>/dev/null || . .venv/Scripts/activate
           python tools/probes/contradiction_probe.py
+      - name: emit the run's own claim
+        shell: bash
+        run: |
+          . .venv/bin/activate 2>/dev/null || . .venv/Scripts/activate
+          python tools/emit_claim.py contradiction.json "C-${{ matrix.os }}" ark-contra.db
       - uses: actions/upload-artifact@v4
         with:
           name: contradiction-${{ strategy.job-index }}
