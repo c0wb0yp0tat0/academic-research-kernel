@@ -36,7 +36,7 @@ jobs:
         shell: bash
         run: |
           . .venv/bin/activate 2>/dev/null || . .venv/Scripts/activate
-          python tools/emit_claim.py armK.json "K-${{ matrix.os }}" ark-curve.db
+          python tools/emit_claim.py tools/probes/armK.json "K-${{ matrix.os }}" ark-curve.db
       - uses: actions/upload-artifact@v4
         with:
           name: evidence-curve-${{ strategy.job-index }}
