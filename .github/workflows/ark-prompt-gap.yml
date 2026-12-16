@@ -1,0 +1,32 @@
+name: ark-prompt-gap
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ark-prompt-gap.yml', 'tools/report_prompt_gap.py']
+permissions:
+  contents: read
+jobs:
+  report:
+    name: prompt/schema gap / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: report the gap as JSON (never fails)
+        run: python tools/report_prompt_gap.py | tee gap.json
+      - name: summarise
+        run: python -c "import json;d=json.load(open('gap.json'));print('conformant:',d['conformant']);print('missing fields:',d['missing_fields']);print('missing enum values:',d['missing_enum_values'])"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prompt-gap
+          path: gap.json
