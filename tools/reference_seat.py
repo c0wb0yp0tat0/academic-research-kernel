@@ -30,12 +30,6 @@ def verdict(statement: str, ev: dict) -> tuple[str, str]:
     """Return (verdict, reason). Every branch names the file it read."""
     s = statement.lower()
 
-    if "single" in s and "digest" in s:
-        d = ev.get("federated-summary.json")
-        if d and d.get("same_digest"):
-            return "SUPPORTED", "federated-summary.json: forward and reverse give the same graph_digest"
-        return "UNCERTAIN", "no federated summary beside the task"
-
     if "602" in s or "464" in s:
         d = ev.get("federated-summary.json")
         if d and d.get("claims") == 602 and d.get("edges") == 464:
@@ -107,7 +101,7 @@ def main() -> int:
         v, reason = verdict(statement, ev)
         if MODE == "lenient" and v == "UNCERTAIN" and reason.startswith("no "):
             v = "UNCERTAIN"
-        findings.append(dict(id=sid, target=f"fixtures/{sid}.md", issue_key=sid,
+        findings.append(dict(id=sid, target=f"fixtures/{sid}.md", issue_key=sid, kind="spec_mismatch",
                              polarity="present", severity="P2",
                              claim=f"{v} — {reason}", evidence=[reason.split(":")[0]]))
         lines.append(f"- {sid}: {v} — {reason}")
