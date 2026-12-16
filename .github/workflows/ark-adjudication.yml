@@ -31,6 +31,14 @@ jobs:
           academic-research-kernel cross-review stream --stage challenge --task fixtures/task.md --mode standard
           academic-research-kernel cross-review stream --stage synthesize --task fixtures/task.md --mode standard
         continue-on-error: true
+      - name: compare seats (reference pair, and any model seat present)
+        shell: bash
+        run: |
+          python tools/compare_seats.py stream/findings-ref-strict.json stream/findings-ref-lenient.json --out stream/agreement.json
+          for f in stream/findings-*.json; do
+            case "$f" in *ref-*) continue;; esac
+            python tools/compare_seats.py "$f" stream/findings-ref-strict.json --out "stream/$(basename "$f" .json)-vs-ref.json" || true
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: adjudication-${{ strategy.job-index }}
