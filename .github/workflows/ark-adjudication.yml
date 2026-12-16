@@ -39,6 +39,9 @@ jobs:
             case "$f" in *ref-*) continue;; esac
             python tools/compare_seats.py "$f" stream/findings-ref-strict.json --out "stream/$(basename "$f" .json)-vs-ref.json" || true
           done
+      - name: agreement must be unanimous
+        shell: bash
+        run: python -c "import json,sys;d=json.load(open('stream/agreement.json'));print('agreement',d['agree'],'/',d['common']);sys.exit(0 if d['agreement_rate']==1.0 else 1)"
       - uses: actions/upload-artifact@v4
         with:
           name: adjudication-${{ strategy.job-index }}
