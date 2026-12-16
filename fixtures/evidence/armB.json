@@ -1,0 +1,18 @@
+{
+  "integrity": "ok",
+  "claims_after_kill": 52,
+  "claims_before_kill": 50,
+  "validate_ceg_rc": 0,
+  "validate_ceg_ok": true,
+  "validate_decisions_rc": 0,
+  "validate_decisions_ok": true,
+  "import_once": 53,
+  "import_twice": 53,
+  "import_idempotent": true,
+  "digest_once": "c712675420122ecb4aa37432b370aebcaaaa44ebe537e278693807575f78005f",
+  "digest_after_twice": "c712675420122ecb4aa37432b370aebcaaaa44ebe537e278693807575f78005f",
+  "digest_stable": true,
+  "register_identical_rc": 0,
+  "register_divergent_rc": 1,
+  "register_divergent_refused": true
+}
