@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ref-strict",
+    "executor": "command",
+    "cmd": [
+      "python",
+      "reference_seat.py",
+      "strict",
+      "{prompt_path}"
+    ]
+  },
+  {
+    "id": "ref-lenient",
+    "executor": "command",
+    "cmd": [
+      "python",
+      "reference_seat.py",
+      "lenient",
+      "{prompt_path}"
+    ]
+  }
+]
