@@ -34,6 +34,7 @@ jobs:
           . .venv/bin/activate 2>/dev/null || . .venv/Scripts/activate
           python tools/probes/contradiction_probe.py || true
           python tools/probes/dispute_ledger.py _contradiction/stream ark-disputes.db D
+          python tools/report_from_ledger.py ark-disputes.db REPORT.md
       - uses: actions/upload-artifact@v4
         with:
           name: disputes-avrea-${{ strategy.job-index }}
@@ -41,3 +42,4 @@ jobs:
             disputes.json
             disputes-ceg.json
             ark-disputes.db
+            REPORT.md
