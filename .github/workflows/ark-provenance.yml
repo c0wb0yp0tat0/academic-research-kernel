@@ -26,7 +26,13 @@ jobs:
         env:
           ARK_EXECUTION_KEY_HEX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
         run: python tools/probes/earned_provenance.py
+      - name: bind the execution to a claim at ingest
+        env:
+          ARK_EXECUTION_KEY_HEX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        run: python tools/probes/bound_claim.py
       - uses: actions/upload-artifact@v4
         with:
           name: earned-provenance-${{ strategy.job-index }}
-          path: earned.json
+          path: |
+            earned.json
+            bound.json
